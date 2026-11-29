@@ -188,21 +188,21 @@ async def analyze_file(
             risk_score += 2
             events.append({
                 "time": current_time,
-                "message": f"🔍 Wykryte adresy URL w pliku ({len(iocs['urls'])}): {', '.join(iocs['urls'][:3])}",
+                "message": f"Wykryte adresy URL w pliku ({len(iocs['urls'])}): {', '.join(iocs['urls'][:3])}",
                 "type": "Sieć"
             })
         if iocs["ips"]:
             risk_score += 1
             events.append({
                 "time": current_time,
-                "message": f"🔍 Wykryte adresy IP w pliku ({len(iocs['ips'])}): {', '.join(iocs['ips'][:5])}",
+                "message": f"Wykryte adresy IP w pliku ({len(iocs['ips'])}): {', '.join(iocs['ips'][:5])}",
                 "type": "Sieć"
             })
         if iocs["behaviors"]:
             risk_score += min(4, len(iocs["behaviors"]) * 2)
             events.append({
                 "time": current_time,
-                "message": f"🚨 Podejrzane ciągi znaków w pliku: {', '.join(iocs['behaviors'][:4])}",
+                "message": f"Podejrzane ciągi znaków w pliku: {', '.join(iocs['behaviors'][:4])}",
                 "type": "Proces"
             })
 
@@ -220,7 +220,7 @@ async def analyze_file(
                     risk_score += 2
                     events.append({
                         "time": current_time,
-                        "message": "⚠️ Podejrzana data kompilacji (Timestomping — data z przyszłości lub przed 1990 r.)",
+                        "message": "Podejrzana data kompilacji (Timestomping — data z przyszłości lub przed 1990 r.)",
                         "type": "Plik"
                     })
 
@@ -230,13 +230,13 @@ async def analyze_file(
                 risk_score = max(0, risk_score - 1)
                 events.append({
                     "time": current_time,
-                    "message": "✅ Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+                    "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
                     "type": "Plik"
                 })
             else:
                 events.append({
                     "time": current_time,
-                    "message": "ℹ️ Brak podpisu cyfrowego w nagłówku PE.",
+                    "message": "Brak podpisu cyfrowego w nagłówku PE.",
                     "type": "Plik"
                 })
 
@@ -254,7 +254,7 @@ async def analyze_file(
                         risk_score += 2
                         events.append({
                             "time": current_time,
-                            "message": f"⚠️ Sekcja '{sec_name}' ma 0 bajtów na dysku, ale {section.Misc_VirtualSize} B w RAM (typowe dla packerów)",
+                            "message": f"Sekcja '{sec_name}' ma 0 bajtów na dysku, ale {section.Misc_VirtualSize} B w RAM (typowe dla packerów)",
                             "type": "Zasoby"
                         })
 
@@ -264,7 +264,7 @@ async def analyze_file(
                         risk_score += 2
                         events.append({
                             "time": current_time,
-                            "message": f"Sekcja '{sec_name}': Entropia = {entropy:.2f} - ⚠️ WYSOKA (Możliwy packer/szyfrowanie)",
+                            "message": f"Sekcja '{sec_name}': Entropia = {entropy:.2f} - WYSOKA (Możliwy packer/szyfrowanie)",
                             "type": "Zasoby"
                         })
 
@@ -297,7 +297,7 @@ async def analyze_file(
                 sus_preview = ", ".join(suspicious_imports[:5])
                 events.append({
                     "time": current_time,
-                    "message": f"⚠️ Wykryte podejrzane funkcje API ({len(suspicious_imports)}): {sus_preview}",
+                    "message": f"Wykryte podejrzane funkcje API ({len(suspicious_imports)}): {sus_preview}",
                     "type": "Proces"
                 })
 
@@ -410,7 +410,7 @@ async def analyze_file(
                         target_img = os.path.basename(str(ev_data.get("TargetImage", "")))
                         events.append({
                             "time": now_s,
-                            "message": f"🚨 [Sysmon] WSTRZYKNIĘCIE WĄTKU (CreateRemoteThread): {proc_name} -> {target_img}",
+                            "message": f"[Sysmon] WSTRZYKNIĘCIE WĄTKU (CreateRemoteThread): {proc_name} -> {target_img}",
                             "type": "Proces"
                         })
 
@@ -420,7 +420,7 @@ async def analyze_file(
                             risk_score += 5
                             events.append({
                                 "time": now_s,
-                                "message": f"🚨 [Sysmon] Krytyczny dostęp do pamięci procesu LSASS przez {proc_name}!",
+                                "message": f"[Sysmon] Krytyczny dostęp do pamięci procesu LSASS przez {proc_name}!",
                                 "type": "Proces"
                             })
 

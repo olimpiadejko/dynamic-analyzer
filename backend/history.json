@@ -1,5 +1,498 @@
 [
   {
+    "id": "888f999c",
+    "filename": "autorunsc.exe",
+    "timestamp": "2026-11-29 17:33:34",
+    "size_mb": 1.26,
+    "risk_level": "Wysokie",
+    "events": [
+      {
+        "time": "17:31:48",
+        "message": "Wgrano plik (autorunsc.exe). SHA-256: a2394a11272ae38e7fb6ea862e783daa6d704a3d9c73a51dfe978b7692df6b1f",
+        "type": "Plik"
+      },
+      {
+        "time": "17:31:48",
+        "message": "MD5: 3fae7e14f8956b19283140c69499eb47",
+        "type": "Plik"
+      },
+      {
+        "time": "17:31:48",
+        "message": "Wykryte adresy URL w pliku (10): http://crl.microsoft.com/pki/crl/products/MicRooCerAut2011_2011_03_22.crl0, http://crl.microsoft.com/pki/crl/products/MicRooCerAut_2010-06-23.crl0Z, http://www.microsoft.com/pki/certs/MicRooCerAut2011_2011_03_22.crt0",
+        "type": "Sieć"
+      },
+      {
+        "time": "17:31:48",
+        "message": "Wykryte adresy IP w pliku (10): 1.3.6.1, 2.0.0.0, 2.16.840.1, 4.1.311.10, 4.1.311.20",
+        "type": "Sieć"
+      },
+      {
+        "time": "17:31:48",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "17:31:48",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "17:31:48",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 5",
+        "type": "Proces"
+      },
+      {
+        "time": "17:31:48",
+        "message": "Wykryte podejrzane funkcje API (3): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: GetProcAddress, KERNEL32.dll: LoadLibraryW",
+        "type": "Proces"
+      },
+      {
+        "time": "17:31:48",
+        "message": "Liczba wykrytych importów łącznie: 222",
+        "type": "Plik"
+      },
+      {
+        "time": "17:31:49",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "17:32:44",
+        "message": "Uruchamianie próbki autorunsc.exe w izolowanej piaskownicy (czas obserwacji: 10s)...",
+        "type": "Proces"
+      },
+      {
+        "time": "17:33:30",
+        "message": "Ostrzeżenie piaskownicy VM: Cannot process the command because of a missing parameter. A command must follow -Command.\nGet-ChildItem : Cannot find drive. A drive with the name 'E' does not exist.\nAt line:2 char:18\n+         $files = Get-ChildItem 'E:\\AnalysisResults\\Sysmon\\*.json' |\n+                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n    + CategoryInfo          : ObjectNotFound: (E:String) [Get-ChildItem], DriveNotFoundException\n    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.GetChildItemCommand\n \npowershell.exe -NoProfile -Command \n        $files = Get-ChildItem 'E:\\AnalysisResults\\Sysmon\\*.json' |\n            Where-Object { $_.Name -ne 'latest.json' }\n        if (-not $files) {\n            Write-Error 'Nie znaleziono plik˘w JSON z logami Sysmon.'\n            exit 1\n        }\n        $latest = $files |\n            Sort-Object LastWriteTime -Descending |\n            Select-Object -First 1\n        Copy-Item $latest.FullName `\n            -Destination 'E:\\AnalysisResults\\Sysmon\\latest.json' -Force\n         : Nie znaleziono plik˘w JSON z logami Sysmon.\n    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException\n    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException",
+        "type": "Zasoby"
+      },
+      {
+        "time": "17:33:34",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 105.5s | Punkty ryzyka: 9",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "3c3793db",
+    "filename": "procexp64.exe",
+    "timestamp": "2026-11-29 17:30:58",
+    "size_mb": 2.42,
+    "risk_level": "Wysokie",
+    "events": [
+      {
+        "time": "17:29:07",
+        "message": "Wgrano plik (procexp64.exe). SHA-256: 425c773cf1ae99f79616493cbd60c2b7fa9941ff5854ea0d71b2549d59703429",
+        "type": "Plik"
+      },
+      {
+        "time": "17:29:07",
+        "message": "MD5: 0954a6c3e761ba6c656c38a6ff8bfc4c",
+        "type": "Plik"
+      },
+      {
+        "time": "17:29:07",
+        "message": "Wykryte adresy URL w pliku (10): http://crl.microsoft.com/pki/crl/products/MicRooCerAut2011_2011_03_22.crl0, http://crl.microsoft.com/pki/crl/products/MicRooCerAut_2010-06-23.crl0Z, http://schemas.microsoft.com/SMI/2005/WindowsSettings",
+        "type": "Sieć"
+      },
+      {
+        "time": "17:29:07",
+        "message": "Wykryte adresy IP w pliku (2): 16.0.0.0, 6.0.0.0",
+        "type": "Sieć"
+      },
+      {
+        "time": "17:29:07",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "17:29:07",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "17:29:07",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 7",
+        "type": "Proces"
+      },
+      {
+        "time": "17:29:07",
+        "message": "Wykryte podejrzane funkcje API (6): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA",
+        "type": "Proces"
+      },
+      {
+        "time": "17:29:07",
+        "message": "Liczba wykrytych importów łącznie: 691",
+        "type": "Plik"
+      },
+      {
+        "time": "17:29:08",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "17:30:21",
+        "message": "Uruchamianie próbki procexp64.exe w izolowanej piaskownicy (czas obserwacji: 10s)...",
+        "type": "Proces"
+      },
+      {
+        "time": "17:30:52",
+        "message": "Ostrzeżenie piaskownicy VM: Cannot process the command because of a missing parameter. A command must follow -Command.\nGet-ChildItem : Cannot find drive. A drive with the name 'E' does not exist.\nAt line:2 char:18\n+         $files = Get-ChildItem 'E:\\AnalysisResults\\Sysmon\\*.json' |\n+                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n    + CategoryInfo          : ObjectNotFound: (E:String) [Get-ChildItem], DriveNotFoundException\n    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.GetChildItemCommand\n \npowershell.exe -NoProfile -Command \n        $files = Get-ChildItem 'E:\\AnalysisResults\\Sysmon\\*.json' |\n            Where-Object { $_.Name -ne 'latest.json' }\n        if (-not $files) {\n            Write-Error 'Nie znaleziono plik˘w JSON z logami Sysmon.'\n            exit 1\n        }\n        $latest = $files |\n            Sort-Object LastWriteTime -Descending |\n            Select-Object -First 1\n        Copy-Item $latest.FullName `\n            -Destination 'E:\\AnalysisResults\\Sysmon\\latest.json' -Force\n         : Nie znaleziono plik˘w JSON z logami Sysmon.\n    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException\n    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException",
+        "type": "Zasoby"
+      },
+      {
+        "time": "17:30:58",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 111.0s | Punkty ryzyka: 10",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "97bdef3f",
+    "filename": "procexp64a.exe",
+    "timestamp": "2026-11-29 16:51:38",
+    "size_mb": 2.49,
+    "risk_level": "Wysokie",
+    "events": [
+      {
+        "time": "16:50:21",
+        "message": "Wgrano plik (procexp64a.exe). SHA-256: 4b6e981bfce35ba59f7b06458915c407c750535435bd3a03493a7e56376a2de1",
+        "type": "Plik"
+      },
+      {
+        "time": "16:50:21",
+        "message": "MD5: 3945f62e9d57a8b0dd40edf4e5f4cb9b",
+        "type": "Plik"
+      },
+      {
+        "time": "16:50:21",
+        "message": "Wykryte adresy URL w pliku (10): http://crl.microsoft.com/pki/crl/products/MicRooCerAut2011_2011_03_22.crl0, http://crl.microsoft.com/pki/crl/products/MicRooCerAut_2010-06-23.crl0Z, http://schemas.microsoft.com/SMI/2005/WindowsSettings",
+        "type": "Sieć"
+      },
+      {
+        "time": "16:50:21",
+        "message": "Wykryte adresy IP w pliku (2): 16.0.0.0, 6.0.0.0",
+        "type": "Sieć"
+      },
+      {
+        "time": "16:50:21",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "16:50:21",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "16:50:21",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 7",
+        "type": "Proces"
+      },
+      {
+        "time": "16:50:21",
+        "message": "Wykryte podejrzane funkcje API (6): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA",
+        "type": "Proces"
+      },
+      {
+        "time": "16:50:21",
+        "message": "Liczba wykrytych importów łącznie: 687",
+        "type": "Plik"
+      },
+      {
+        "time": "16:50:21",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "16:51:33",
+        "message": "Ostrzeżenie piaskownicy VM: VBoxManage.exe: error: File copy failed\nVBoxManage.exe: error: Guest file \"C:\\Temp\\78ecfff8-ccca-4b58-9af9-5f9858aa3ad4.exe\" could not be created or replaced: Path to guest file \"C:\\Temp\\78ecfff8-ccca-4b58-9af9-5f9858aa3ad4.exe\" not found\nVBoxManage.exe: error: Details: code VBOX_E_IPRT_ERROR (0x80bb0005), component GuestSessionWrap, interface IGuestSession\nVBoxManage.exe: error: Context: \"enum RTEXITCODE __cdecl gctlHandleCopy(struct GCTLCMDCTX *,int,char **,bool)\" at line 1838 of file VBoxManageGuestCtrl.cpp\nVBoxManage.exe: error: Guest file \"C:\\Temp\\78ecfff8-ccca-4b58-9af9-5f9858aa3ad4.exe\" could not be created or replaced: Path to guest file \"C:\\Temp\\78ecfff8-ccca-4b58-9af9-5f9858aa3ad4.exe\" not found.",
+        "type": "Zasoby"
+      },
+      {
+        "time": "16:51:38",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 77.7s | Punkty ryzyka: 10",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "c4c031b4",
+    "filename": "procexp.exe",
+    "timestamp": "2026-11-29 16:47:34",
+    "size_mb": 4.61,
+    "risk_level": "Wysokie",
+    "events": [
+      {
+        "time": "16:46:15",
+        "message": "Wgrano plik (procexp.exe). SHA-256: d6112a1ff7caccbaf3dd06af6db72355f007c114f5a09fe96f83eb4105cc9b61",
+        "type": "Plik"
+      },
+      {
+        "time": "16:46:15",
+        "message": "MD5: 965b5f0b95e6b44fea42a84c3a08af53",
+        "type": "Plik"
+      },
+      {
+        "time": "16:46:15",
+        "message": "🔍 Wykryte adresy URL w pliku (10): http://crl.microsoft.com/pki/crl/products/MicRooCerAut2011_2011_03_22.crl0, http://crl.microsoft.com/pki/crl/products/MicRooCerAut_2010-06-23.crl0Z, http://schemas.microsoft.com/SMI/2005/WindowsSettings",
+        "type": "Sieć"
+      },
+      {
+        "time": "16:46:15",
+        "message": "🔍 Wykryte adresy IP w pliku (2): 16.0.0.0, 6.0.0.0",
+        "type": "Sieć"
+      },
+      {
+        "time": "16:46:15",
+        "message": "🚨 Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "16:46:15",
+        "message": "✅ Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "16:46:15",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 6",
+        "type": "Proces"
+      },
+      {
+        "time": "16:46:15",
+        "message": "⚠️ Wykryte podejrzane funkcje API (6): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA",
+        "type": "Proces"
+      },
+      {
+        "time": "16:46:15",
+        "message": "Liczba wykrytych importów łącznie: 683",
+        "type": "Plik"
+      },
+      {
+        "time": "16:46:16",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "16:47:29",
+        "message": "Ostrzeżenie piaskownicy VM: VBoxManage.exe: error: File copy failed\nVBoxManage.exe: error: Guest file \"C:\\Temp\\a65d5fac-4ee6-412e-bba1-4fe961903361.exe\" could not be created or replaced: Path to guest file \"C:\\Temp\\a65d5fac-4ee6-412e-bba1-4fe961903361.exe\" not found\nVBoxManage.exe: error: Details: code VBOX_E_IPRT_ERROR (0x80bb0005), component GuestSessionWrap, interface IGuestSession\nVBoxManage.exe: error: Context: \"enum RTEXITCODE __cdecl gctlHandleCopy(struct GCTLCMDCTX *,int,char **,bool)\" at line 1838 of file VBoxManageGuestCtrl.cpp\nVBoxManage.exe: error: Guest file \"C:\\Temp\\a65d5fac-4ee6-412e-bba1-4fe961903361.exe\" could not be created or replaced: Path to guest file \"C:\\Temp\\a65d5fac-4ee6-412e-bba1-4fe961903361.exe\" not found.",
+        "type": "Zasoby"
+      },
+      {
+        "time": "16:47:34",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 78.8s | Punkty ryzyka: 10",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "3f13afb0",
+    "filename": "autorunsc.exe",
+    "timestamp": "2026-11-29 16:45:57",
+    "size_mb": 1.26,
+    "risk_level": "Wysokie",
+    "events": [
+      {
+        "time": "16:44:33",
+        "message": "Wgrano plik (autorunsc.exe). SHA-256: a2394a11272ae38e7fb6ea862e783daa6d704a3d9c73a51dfe978b7692df6b1f",
+        "type": "Plik"
+      },
+      {
+        "time": "16:44:33",
+        "message": "MD5: 3fae7e14f8956b19283140c69499eb47",
+        "type": "Plik"
+      },
+      {
+        "time": "16:44:33",
+        "message": "🔍 Wykryte adresy URL w pliku (10): http://crl.microsoft.com/pki/crl/products/MicRooCerAut2011_2011_03_22.crl0, http://crl.microsoft.com/pki/crl/products/MicRooCerAut_2010-06-23.crl0Z, http://www.microsoft.com/pki/certs/MicRooCerAut2011_2011_03_22.crt0",
+        "type": "Sieć"
+      },
+      {
+        "time": "16:44:33",
+        "message": "🔍 Wykryte adresy IP w pliku (10): 1.3.6.1, 2.0.0.0, 2.16.840.1, 4.1.311.10, 4.1.311.20",
+        "type": "Sieć"
+      },
+      {
+        "time": "16:44:33",
+        "message": "🚨 Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "16:44:33",
+        "message": "✅ Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "16:44:33",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 5",
+        "type": "Proces"
+      },
+      {
+        "time": "16:44:33",
+        "message": "⚠️ Wykryte podejrzane funkcje API (3): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: GetProcAddress, KERNEL32.dll: LoadLibraryW",
+        "type": "Proces"
+      },
+      {
+        "time": "16:44:33",
+        "message": "Liczba wykrytych importów łącznie: 222",
+        "type": "Plik"
+      },
+      {
+        "time": "16:44:33",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "16:45:53",
+        "message": "Ostrzeżenie piaskownicy VM: Usługi Guest Additions w VM nie uruchomiły się w wyznaczonym czasie.",
+        "type": "Zasoby"
+      },
+      {
+        "time": "16:45:57",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 83.6s | Punkty ryzyka: 9",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "f47e3b3d",
+    "filename": "Autoruns.exe",
+    "timestamp": "2026-11-23 09:41:00",
+    "size_mb": 1.73,
+    "risk_level": "Wysokie",
+    "events": [
+      {
+        "time": "09:39:52",
+        "message": "Wgrano plik (Autoruns.exe). SHA-256: 38519c3ae945f678261327d05efe8fb0be44afb91236bd71199e20e1151ff157",
+        "type": "Plik"
+      },
+      {
+        "time": "09:39:52",
+        "message": "MD5: 71f811047b7a455117a8fdd0e136ccfc",
+        "type": "Plik"
+      },
+      {
+        "time": "09:39:52",
+        "message": "🔍 Wykryte adresy URL w pliku (10): http://crl.microsoft.com/pki/crl/products/MicRooCerAut2011_2011_03_22.crl0, http://crl.microsoft.com/pki/crl/products/MicRooCerAut_2010-06-23.crl0Z, http://schemas.microsoft.com/SMI/2005/WindowsSettings",
+        "type": "Sieć"
+      },
+      {
+        "time": "09:39:52",
+        "message": "🔍 Wykryte adresy IP w pliku (10): 1.3.6.1, 2.16.840.1, 4.1.311.10, 4.1.311.20, 4.1.311.21",
+        "type": "Sieć"
+      },
+      {
+        "time": "09:39:52",
+        "message": "🚨 Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "09:39:52",
+        "message": "✅ Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "09:39:52",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 5",
+        "type": "Proces"
+      },
+      {
+        "time": "09:39:52",
+        "message": "⚠️ Wykryte podejrzane funkcje API (6): KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW",
+        "type": "Proces"
+      },
+      {
+        "time": "09:39:52",
+        "message": "Liczba wykrytych importów łącznie: 479",
+        "type": "Plik"
+      },
+      {
+        "time": "09:39:53",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "09:40:56",
+        "message": "Ostrzeżenie piaskownicy VM: VBoxManage.exe: error: File copy failed\nVBoxManage.exe: error: Guest file \"C:\\Temp\\bef9db2b-b548-4abc-a880-39b341282446.exe\" could not be created or replaced: Path to guest file \"C:\\Temp\\bef9db2b-b548-4abc-a880-39b341282446.exe\" not found\nVBoxManage.exe: error: Details: code VBOX_E_IPRT_ERROR (0x80bb0005), component GuestSessionWrap, interface IGuestSession\nVBoxManage.exe: error: Context: \"enum RTEXITCODE __cdecl gctlHandleCopy(struct GCTLCMDCTX *,int,char **,bool)\" at line 1838 of file VBoxManageGuestCtrl.cpp\nVBoxManage.exe: error: Guest file \"C:\\Temp\\bef9db2b-b548-4abc-a880-39b341282446.exe\" could not be created or replaced: Path to guest file \"C:\\Temp\\bef9db2b-b548-4abc-a880-39b341282446.exe\" not found.",
+        "type": "Zasoby"
+      },
+      {
+        "time": "09:41:00",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 68.6s | Punkty ryzyka: 10",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "6391163f",
+    "filename": "autorunsc64.exe",
+    "timestamp": "2026-11-23 09:32:04",
+    "size_mb": 1.39,
+    "risk_level": "Wysokie",
+    "events": [
+      {
+        "time": "09:30:32",
+        "message": "Wgrano plik (autorunsc64.exe). SHA-256: 093d1c6b91d280c9644635c667753e0aa0e78c656eb4082147bf30364787d96f",
+        "type": "Plik"
+      },
+      {
+        "time": "09:30:32",
+        "message": "MD5: 09046c002255641a77dee5d88f77f14b",
+        "type": "Plik"
+      },
+      {
+        "time": "09:30:32",
+        "message": "🔍 Wykryte adresy URL w pliku (10): http://crl.microsoft.com/pki/crl/products/MicRooCerAut2011_2011_03_22.crl0, http://crl.microsoft.com/pki/crl/products/MicRooCerAut_2010-06-23.crl0Z, http://www.microsoft.com/pki/certs/MicRooCerAut2011_2011_03_22.crt0",
+        "type": "Sieć"
+      },
+      {
+        "time": "09:30:32",
+        "message": "🔍 Wykryte adresy IP w pliku (10): 1.3.6.1, 2.0.0.0, 2.16.840.1, 4.1.311.10, 4.1.311.20",
+        "type": "Sieć"
+      },
+      {
+        "time": "09:30:32",
+        "message": "🚨 Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "09:30:32",
+        "message": "✅ Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "09:30:32",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 6",
+        "type": "Proces"
+      },
+      {
+        "time": "09:30:32",
+        "message": "⚠️ Wykryte podejrzane funkcje API (3): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: GetProcAddress, KERNEL32.dll: LoadLibraryW",
+        "type": "Proces"
+      },
+      {
+        "time": "09:30:32",
+        "message": "Liczba wykrytych importów łącznie: 230",
+        "type": "Plik"
+      },
+      {
+        "time": "09:30:33",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "09:31:58",
+        "message": "Ostrzeżenie piaskownicy VM: Usługi Guest Additions w VM nie uruchomiły się w wyznaczonym czasie.",
+        "type": "Zasoby"
+      },
+      {
+        "time": "09:32:04",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 92.0s | Punkty ryzyka: 9",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
     "id": "cb69937b",
     "filename": "autorunsc.exe",
     "timestamp": "2026-11-19 17:47:31",

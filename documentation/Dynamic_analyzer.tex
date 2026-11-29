@@ -8,11 +8,15 @@
 \usepackage{hyperref} 
 \usepackage{xcolor}
 
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+
 \hyphenpenalty=10000 % wyłącza dzielenie wyrazów na końcu linii
 
 \title{\textbf{Dynamic analyzer}}
 \author{Olimpia Dejko \\ Natalia Bardadyn }
-\date{listopad 2026}
+\date{semestr 5 2026}
 
 \begin{document}
 \maketitle
@@ -37,7 +41,7 @@ Głównym celem projektu jest opracowanie nowoczesnego, zintegrowanego narzędzi
 
 \section{Główne funkcjonalności}
 \label{sec:funkcjonalosci}
-Planowane funkcjonalności aplikacji: 
+Zaimplementowane funkcjonalności aplikacji: 
 \begin{enumerate}
 \item \textbf{Wybór programu testowego:} Interfejs webowy umożliwiający wskazanie pliku wykonywalnego za pomocą przeciągania (drag-and-drop) lub okna wyboru systemu.
 \item \textbf{Uruchomienie analizy:} rozpoczęcie kontrolowanego wykonania wybranego programu. 
@@ -60,15 +64,21 @@ Gdzie poszczególne symbole oznaczają:
 \end{itemize}
 
 \item \textbf{Kategoryzacja i detekcja niebezpiecznych API:} Skanowanie tabeli importów pod kątem obecności funkcji wysokiego ryzyka (np. iniekcje kodu takie jak \texttt{VirtualAlloc}, \texttt{CreateRemoteThread}, \texttt{LoadLibraryW}).
-\item \textbf{Ocena ryzyka:} Algorytm sumujący punkty zagrożenia z analizy statycznej i klasyfikujący plik do odpowiedniego poziomu: \textit{Niskie}, \textit{Średnie} lub \textit{Wysokie}. 
-\item \textbf{Kontrolowane uruchomienie z mechanizmem Timeout} - Uruchamianie procesu via subprocess.run z 3-sekundowym limitem czasowym zapobiegającym zawieszeniu serwera. 
+\item \textbf{Hybrydowa ocena ryzyka (Risk Scoring Engine):} Algorytm agregujący punkty zagrożenia zarówno z analizy statycznej (entropia, podejrzane API, ciągi IOC, anomalie nagłówka PE), jak i dynamicznej (wstrzykiwanie wątków, dostęp do LSASS, modyfikacje rejestru, zapytania DNS) oraz klasyfikujący próbkę do jednego z trzech poziomów: \textit{Niskie} ($0\text{--}2$ pkt), \textit{Średnie} ($3\text{--}5$ pkt) lub \textit{Wysokie} ($\ge 6$ pkt).
+\item \textbf{Kontrolowane uruchomienie w piaskownicy VM z mechanizmem Timeout:} Przywracanie czystego stanu maszyny wirtualnej ze snapshotu (\texttt{CzystyStan\_Sysmon}), przesłanie próbki przez \texttt{VBoxManage guestcontrol} oraz jej izolowane uruchomienie na określony przez użytkownika czas (domyślnie 5 sekund, zakres 1--60 s) przed twardym wyłączeniem maszyny (\texttt{poweroff}).
 \item \textbf{Prezentacja wyników i wizualizacja:} Interaktywna tabela zdarzeń z podziałem na kategorie (\textit{Pliki}, \textit{Procesy}, \textit{Sieć}, \textit{Zasoby}) oraz nowoczesna, kolorowa karta oceny ryzyka w interfejsie.
-\item \textbf{Generowanie raportu:} przygotowanie podsumowania przeprowadzonej analizy.      
+\item \textbf{Generowanie raportu:} przygotowanie podsumowania przeprowadzonej analizy.   
+\item \textbf{Ekstrakcja wskaźników kompromitacji (IOC / Strings):} Skanowanie zawartości binarnej pliku wyrażeniami regularnymi w celu wykrycia zakodowanych adresów URL, adresów IP oraz sygnatur złośliwych zachowań (np. \texttt{vssadmin}, \texttt{bcdedit}, komendy PowerShell Base64, wykrywanie debuggera \texttt{IsDebuggerPresent} oraz wykrywanie środowisk wirtualnych \texttt{VBoxGuest}/\texttt{VMware}).
+\item \textbf{Weryfikacja podpisu cyfrowego i anomalii kompilacji:} Sprawdzanie obecności certyfikatu \textit{Authenticode} (obniżającego punktację ryzyka), detekcja fałszowania daty kompilacji (\textit{Timestomping} -- daty z przyszłości lub sprzed 1990 r.) oraz wykrywanie sekcji o zerowym rozmiarze na dysku i niezerowym w pamięci RAM (\texttt{SizeOfRawData == 0}).
+\item \textbf{Korelacja drzewa procesów w Sysmon:} Śledzenie nie tylko głównego pliku wykonywalnego, ale również wszystkich procesów potomnych poprzez rekurencyjne powiązanie identyfikatorów \texttt{ProcessGuid} oraz \texttt{ParentProcessGuid}.
+\item \textbf{Eksport raportów do PDF oraz historia analiz:} Automatyczne renderowanie profesjonalnego raportu w formacie A4 (PDF) z zachowaniem stylów CSS przy użyciu silnika Chromium (\texttt{Playwright}) oraz trwały zapis ostatnich 50 analiz w pliku \texttt{history.json}.
+\item \textbf{Panel konfiguracji użytkownika:} Możliwość dostosowania czasu obserwacji w piaskownicy, własnej listy monitorowanych funkcji API, automatycznego usuwania próbek, automatycznego pobierania raportu PDF oraz powiadomień dźwiękowych (Web Audio API) zapisywanych w \texttt{localStorage}.   
 \end{enumerate}
 
+\newpage
 \section{Technologie}
 \label{sec:technologie}
-Do realizacji projektu planujemy wykorzystać: 
+W realizacji projektu wykorzystano następujący stos technologiczny:
 \begin{itemize}
 \item \textbf{HTML} - strukturę interfejsu użytkownika. 
 \item \textbf{CSS} - wygląd i układ aplikacji. 
@@ -80,18 +90,20 @@ Do realizacji projektu planujemy wykorzystać:
 \item \textbf{Hashlib} - wbudowany moduł do obliczania kryptograficznych sum kontrolnych (MD5, SHA-256).
 \item \textbf{UUID (Universally Unique Identifier)} - standard generowania unikalnych identyfikatorów używany do bezpiecznego przechowywania wgrywanych plików na serwerze.
 \item \textbf{math} - wykorzystywany do obliczania entropii Shannona ($\log_2$).   
-\item \textbf{subprocess} - wbudowany moduł służący do kontrolowanego, dynamicznego uruchamiania procesów w odizolowanym środowisku. 
 \end{itemize}
 \item \textbf{Oracle VM VirtualBox} - oprogramowanie do tworzenia
 i uruchamiania maszyn wirtualnych, wykorzystywane do przygotowania
 odizolowanego środowiska Windows na potrzeby analizy dynamicznej.
-\item \textbf{VBoxManage} - narzędzie wiersza poleceń VirtualBox, umożliwiające automatyzację zarządzania maszyną wirtualną, w tymsprawdzanie jej stanu, uruchamianie i zamykanie.
+\item \textbf{VBoxManage} - narzędzie wiersza poleceń VirtualBox, umożliwiające automatyzację zarządzania maszyną wirtualną, w tym sprawdzanie jej stanu, uruchamianie i zamykanie.
 \item \textbf{Sysmon} - narzędzie systemowe firmy Microsoft służące do rejestrowania wybranych zdarzeń systemowych w środowisku Windows. Zebrane zdarzenia będą wykorzystywane podczas analizy dynamicznej.
-\item \textbf{Process Monitor (Procmon)} - narzędzie firmy Microsoft z pakietu Sysinternals, służące do monitorowania aktywności systemu Windows w czasie rzeczywistym, w szczególności operacji na plikach, rejestrze systemowym oraz procesach i wątkach.
+\item \textbf{Playwright (Chromium Headless)} - biblioteka automatyzacji przeglądarki wykorzystywana po stronie serwera do konwersji wygenerowanego raportu HTML/CSS bezpośrednio do pliku PDF w formacie A4.
+\item \textbf{Wyrażenia regularne (\texttt{re}) i \texttt{json}} - moduły Pythona służące do statycznej ekstrakcji wskaźników IOC z plików binarnych oraz trwałej serializacji historii analiz.
+\item \textbf{Web Audio API oraz \texttt{localStorage}} - mechanizmy przeglądarkowe wykorzystywane we frontendzie do syntezy sygnałów dźwiękowych po zakończeniu skanowania oraz lokalnego przechowywania ustawień użytkownika.
 \item \textbf{Guest Additions / Guest Control} - mechanizm VirtualBox umożliwiający komunikację pomiędzy systemem hosta a systemem gościa, w tym przesyłanie plików do maszyny wirtualnej i odbieranie wyników analizy.
 \item \textbf{Git i GitHub} - wersjonowanie kodu oraz współpracę nad projektem. 
 \end{itemize}
 
+\newpage
 \section{Architektura systemu i przepływ danych}
 \label{sec:architektura}
 Opis modelu klient-serwer, na którym opiera się aplikacja:
@@ -102,9 +114,8 @@ Opis modelu klient-serwer, na którym opiera się aplikacja:
 \item Zapis tymczasowy w folderze /uploads pod unikalną nazwą UUID.   
 \item Analiza statyczna: obliczenie MD5 i SHA-256.   Inspekcja struktury PE: odczyt nagłówka, daty kompilacji, wyliczenie entropii dla każdej sekcji, kategoryzacja importów DLL/API.   
 \item Obliczenie punktacji ryzyka i przypisanie etykiety słownej.   
-\item Analiza dynamiczna: wywołanie subprocess.run(timeout=3) i przechwycenie returncode.   
-\item Bezpieczne usunięcie pliku tymczasowego (os.remove).   
-\item Zwrócenie odpowiedzi JSON zawierającej listę zdarzeń (events) oraz poziom ryzyka (risklevel) do frontendu.  
+\item \textbf{Analiza dynamiczna w piaskownicy:} Przywrócenie snapshotu maszyny wirtualnej \texttt{MiniSandbox-Windows}, skopiowanie pliku do katalogu \texttt{C:\textbackslash Temp\textbackslash} w systemie gościa, uruchomienie próbki na czas \texttt{timeout}, a następnie eksport i pobranie logów Sysmon w formacie JSON. 
+\item Zwrócenie odpowiedzi JSON zawierającej listę zdarzeń (events) oraz poziom ryzyka (\texttt{risk\_level}) do frontendu.  
 \end{enumerate}
 \item \textbf{Frontend (HTML/CSS/JavaScript):} Odpowiada za interakcję z użytkownikiem, obsługę przeciągania plików (drag-and-drop), dynamiczne renderowanie tabeli zdarzeń, filtrowanie za pomocą zakładek oraz wizualizację postępu analizy.
 \item \textbf{Szczegółowy przepływ danych (Workflow):}
@@ -112,11 +123,83 @@ Opis modelu klient-serwer, na którym opiera się aplikacja:
 \item Użytkownik przesyła plik \texttt{.exe} poprzez interfejs przeglądarkowy.
 \item Skrypt kliencki pakuje plik do obiektu \texttt{FormData} i przesyła go do endpointu \texttt{/api/analyze}.
 \item Serwer zapisuje plik tymczasowo w folderze \texttt{uploads/} pod losową nazwą UUID, eliminując ryzyko błędów ścieżek wynikających ze znaków specjalnych.
-\item Moduł oblicza hashe MD5 i SHA-256 oraz parsije nagłówek PE, wyznaczając entropię sekcji oraz analizując tablicę importów DLL.
+\item Moduł oblicza hashe MD5 i SHA-256 oraz parsuje nagłówek PE, wyznaczając entropię sekcji oraz analizując tablicę importów DLL.
 \item Algorytm oceny ryzyka wyznacza punktację (\textit{risk\_score}) i przypisuje poziom zagrożenia.
-\item Uruchamiany jest proces testowy w trybie kontrolowanym (\texttt{subprocess.run}), a uzyskany kod powrotu i zużycie zasobów (RAM/CPU) trafiają do rejestru zdarzeń.
-\item Plik tymczasowy jest automatycznie usuwany z dysku serwera (\texttt{os.remove}), a wynik w formacie JSON jest zwracany do frontendu w celu natychmiastowej wizualizacji.
+\item Uruchamiany jest cykl analizy dynamicznej w maszynie wirtualnej (\texttt{MiniSandbox-Windows}): przywracany jest snapshot \texttt{CzystyStan\_Sysmon}, próbka jest kopiowana do \texttt{C:\textbackslash Temp\textbackslash} i uruchamiana na czas \texttt{timeout}, a logi Sysmon są eksportowane i pobierane jako \texttt{latest.json}.
+\item W zależności od ustawienia \texttt{autodelete} plik tymczasowy jest usuwany z katalogu \texttt{uploads/}, wynik zapisywany jest w \texttt{history.json}, a odpowiedź JSON zwracana jest do frontendu w celu wyświetlenia tabeli zdarzeń oraz karty ryzyka.
 \end{enumerate}
+\end{itemize}
+
+\subsection{Struktura katalogów i głównych modułów projektu}
+Kod źródłowy oraz pliki konfiguracyjne aplikacji zostały uporządkowane w logiczną strukturę modułową:
+\begin{itemize}
+\item \texttt{backend/app.py} -- główny serwis FastAPI obsługujący walidację plików, analizę statyczną PE i IOC, orkiestrację analizy dynamicznej, silnik oceny ryzyka, historię analiz oraz eksport raportów PDF.
+\item \texttt{backend/sandbox/config.py} -- parametry konfiguracyjne środowiska wirtualnego (ścieżka do \texttt{VBoxManage.exe}, nazwa maszyny \texttt{MiniSandbox-Windows} oraz limity czasowe).
+\item \texttt{backend/sandbox/virtualbox.py} -- warstwa komunikacji z maszyną wirtualną (przywracanie snapshotów, obsługa stanów VM, oczekiwanie na \textit{Guest Additions}, kopiowanie próbek, uruchamianie pliku oraz pobieranie wyeksportowanych logów Sysmon).
+\item \texttt{backend/report\_template.html} -- szablon raportu HTML/CSS wykorzystywany do generowania dokumentów PDF.
+\item \texttt{backend/history.json} -- plik przechowujący historię przeprowadzonych analiz.
+\item \texttt{frontend/index.html}, \texttt{frontend/app.js}, \texttt{frontend/style.css} -- interfejs użytkownika, obsługa zdarzeń i filtrów, okna modalne historii i ustawień oraz oprawa wizualna.
+\end{itemize}
+
+\newpage
+\section{Specyfikacja REST API oraz model oceny ryzyka}
+\label{sec:api_i_ryzyko}
+
+\subsection{Endpointy komunikacyjne Backendu}
+Aplikacja udostępnia interfejs programistyczny (dokumentowany automatycznie przez Swagger UI pod adresem \texttt{/docs}) składający się z następujących punktów końcowych:
+
+\begin{table}[htbp]
+\centering
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Metoda} & \textbf{Ścieżka} & \textbf{Opis działania} \\
+\midrule
+\texttt{POST} & \texttt{/api/analyze} & Przyjmuje plik \texttt{.exe} oraz parametry konfiguracyjne (\texttt{custom\_apis}, \texttt{timeout}, \texttt{autodelete}), wykonuje analizę hybrydową i zwraca wynik w formacie JSON. \\
+\texttt{GET} & \texttt{/api/history} & Zwraca skróconą listę zapisanych analiz z pliku \texttt{history.json} (ID, nazwa pliku, znacznik czasu, rozmiar, poziom ryzyka). \\
+\texttt{DELETE} & \texttt{/api/history} & Czyści zapisaną historię analiz w pamięci serwera oraz w pliku \texttt{history.json}. \\
+\texttt{GET} & \texttt{/api/report/\{id\}} & Renderuje szablon \texttt{report\_template.html} dla wskazanego ID analizy i zwraca gotowy do pobrania plik PDF. \\
+\bottomrule
+\end{tabularx}
+\caption{Zestawienie endpointów REST API aplikacji}
+\end{table}
+
+\subsection{Kryteria punktacji silnika oceny ryzyka}
+Końcowa klasyfikacja zagrożenia opiera się na sumie punktów (\texttt{risk\_score}) przyznawanych za wykryte anomalie statyczne oraz behawioralne:
+
+\begin{table}[htbp]
+\centering
+\begin{tabularx}{\textwidth}{l X c}
+\toprule
+\textbf{Etap} & \textbf{Wykryty wskaźnik / Zdarzenie Sysmon} & \textbf{Waga (pkt)} \\
+\midrule
+Statyczny & Zakodowane adresy URL / adresy IP w pliku binarnym & $+2$ / $+1$ \\
+Statyczny & Podejrzane ciągi znaków (np. \texttt{vssadmin}, Anti-VM, Anti-Debug) & $+2$ za wzorzec (maks. $+4$) \\
+Statyczny & Anomalia daty kompilacji PE (\textit{Timestomping}) & $+2$ \\
+Statyczny & Sekcja z \texttt{SizeOfRawData == 0} lub entropia $H(X) > 7.2$ & $+2$ za sekcję \\
+Statyczny & Import podejrzanych funkcji Windows API & $+1$ za funkcję (maks. $+4$) \\
+Statyczny & Obecność podpisu cyfrowego \textit{Authenticode} & $-1$ \\
+Dynamiczny & Uruchomienie narzędzi systemowych LOLBins (\texttt{powershell}, \texttt{cmd}, \texttt{mshta}) & $+2$ \\
+Dynamiczny & Wstrzyknięcie wątku zdalnego -- Sysmon Event ID 8 (\texttt{CreateRemoteThread}) & $+4$ \\
+Dynamiczny & Dostęp do pamięci procesu \texttt{lsass.exe} -- Sysmon Event ID 10 & $+5$ \\
+Dynamiczny & Utworzenie pliku wykonywalnego/skryptu (\texttt{.exe}, \texttt{.dll}, \texttt{.ps1}) -- Event ID 11 & $+2$ \\
+Dynamiczny & Modyfikacja kluczowych gałęzi rejestru (np. \texttt{\textbackslash Run}, \texttt{Services}) -- Event ID 12--14 & $+3$ \\
+Dynamiczny & Wykonanie zapytania DNS przez badany proces -- Sysmon Event ID 22 & $+1$ \\
+\bottomrule
+\end{tabularx}
+\caption{Wagi punktowe poszczególnych heurystyk w silniku oceny ryzyka}
+\end{table}
+
+\subsection{Przetwarzane identyfikatory zdarzeń Sysmon}
+Podczas analizy dynamicznej moduł backendu filtruje zdarzenia powiązane z analizowanym plikiem oraz jego drzewem procesów (\texttt{ProcessGuid} / \texttt{ParentProcessGuid}) i mapuje je na kategorie zdarzeń:
+\begin{itemize}
+\item \textbf{Event ID 1} -- uruchomienie procesu wraz z wierszem poleceń (dodatkowe punkty za wywołania narzędzi LOLBins).
+\item \textbf{Event ID 5} -- zakończenie działania procesu.
+\item \textbf{Event ID 8} -- utworzenie wątku w innym procesie (\texttt{CreateRemoteThread}, wykrywanie iniekcji).
+\item \textbf{Event ID 10} -- dostęp do pamięci innego procesu (szczególnie monitorowanie dostępu do \texttt{lsass.exe}).
+\item \textbf{Event ID 11} -- utworzenie pliku na dysku (dodatkowe punkty dla rozszerzeń wykonywalnych i skryptowych).
+\item \textbf{Event ID 12--14} -- zmiany w rejestrze systemowym (modyfikacje kluczy, wartości i nazw w rejestrze, w tym ścieżek autostartu czy usług).
+\item \textbf{Event ID 22} -- zapytanie DNS wykonane przez obserwowany proces.
+\item \textbf{Event ID 23, 26} -- usunięcie pliku w systemie gościa.
 \end{itemize}
 
 \section{Napotkane błędy i sposoby ich rozwiązania}
@@ -129,15 +212,23 @@ Podczas implementacji kolejnych funkcji projektu napotkano na kilka wyzwań zwi�
 
 \item \textbf{Znikanie przycisku wyboru pliku po błędnej walidacji lub niepowodzeniu analizy} \\
 \textbf{Opis:} Gdy użytkownik przesłał plik niebędący plikiem .exe lub gdy wystąpił błąd komunikacji z serwerem, kluczowe elementy interfejsu (takie jak przycisk wyboru/zmiany pliku) znikały, pozostawiając interfejs w zablokowanym stanie.\\
-\textbf{Rozwiązanie:} Zmodyfikowano logikę w pliku app.js, rozdzielając przycisk wyboru pliku od stanu analizy. Zapewniono, że przycisk wyboru pliku jest zawsze widoczny, niezależnie od wystąpienia błędu czy statusu przesłanego pliku.
+\textbf{Rozwiązanie:} Zmodyfikowano logikę w pliku \texttt{app.js}, rozdzielając przycisk wyboru pliku od stanu analizy. Zapewniono, że przycisk wyboru pliku jest zawsze widoczny, niezależnie od wystąpienia błędu czy statusu przesłanego pliku.
 
 \item \textbf{Znaki specjalne w nazwach plików}\\
 \textbf{Opis:} Użytkownicy mogli przesyłać pliki zawierające spacje, polskie znaki diakrytyczne lub znaki specjalne, co na backendzie mogłoby prowadzić do błędów ścieżek lub podatności bezpieczeństwa.\\
 \textbf{Rozwiązanie:} Zastosowano generowanie losowych, unikalnych nazw tymczasowych przy użyciu standardu UUID dla każdego wgrywanego pliku. Dzięki temu operacje plikowe na serwerze są przewidywalne i bezpieczne.
 
 \item \textbf{Surowe powiadomienia systemowe zaburzające estetykę}\\
-\textbf{Opis:} Komunikaty o błędach (np. nieprawidłowe rozszerzenie pliku lub funkcja w budowie) były obsługiwane przez standardowe okienka alert(), co psuło spójność ciemnego, nowoczesnego motywu aplikacji.\\
+\textbf{Opis:} Komunikaty o błędach (np. nieprawidłowe rozszerzenie pliku lub funkcja w budowie) były obsługiwane przez standardowe okienka \texttt{alert()}, co psuło spójność ciemnego, nowoczesnego motywu aplikacji.\\
 \textbf{Rozwiązanie:} Zaimplementowano dedykowany komponent baneru powiadomień  stylizowany w CSS na wzór powiadomień typu toast. Dodano węższą, wyśrodkowaną formę oraz płynne animacje pojawiania się i wygaszania, dzięki czemu błędy znikają samoczynnie po kilku sekundach lub po kliknięciu krzyżyka.
+
+\item \textbf{Konflikt pętli zdarzeń \texttt{asyncio} podczas generowania raportów PDF w systemie Windows} \\
+\textbf{Opis:} Wykorzystanie asynchronicznego API biblioteki Playwright (\texttt{async\_playwright}) bezpośrednio wewnątrz endpointów FastAPI w środowisku Windows prowadziło do błędu serwera (\textit{Internal Server Error} / \texttt{NotImplementedError}) wynikającego z ograniczeń domyślnej pętli zdarzeń przy uruchamianiu podprocesów przeglądarki Chromium. \\
+\textbf{Rozwiązanie:} Wydzielono logikę renderowania PDF do synchronicznej funkcji \texttt{render\_pdf\_sync} opartej na \texttt{sync\_playwright} i uruchomiono ją w osobnej puli wątków za pomocą \texttt{starlette.concurrency.run\_in\_threadpool}.
+
+\item \textbf{Synchronizacja usług Guest Additions oraz struktury katalogów w maszynie wirtualnej} \\
+\textbf{Opis:} Podczas testów analizy dynamicznej polecenie \texttt{VBoxManage guestcontrol copyto} zwracało błędy wynikające ze zbyt wczesnego wywołania przed pełnym uruchomieniem usług \textit{VirtualBox Guest Additions} lub braku katalogu docelowego \texttt{C:\textbackslash Temp\textbackslash} na snapshocie bazowym. \\
+\textbf{Rozwiązanie:} Zaimplementowano funkcję aktywnego oczekiwania \texttt{wait\_for\_guest\_additions()}, która cyklicznie weryfikuje gotowość powłoki \texttt{cmd.exe} w systemie gościa przed rozpoczęciem kopiowania próbki, oraz przygotowano odpowiednio skonfigurowany snapshot \texttt{CzystyStan\_Sysmon}.
 \end{enumerate}
 
 \section{Bezpieczeństwo, walidacja i architektura proaktywna}
@@ -150,6 +241,8 @@ Opis mechanizmów chroniących aplikację i serwer przed niepożądanym zachowan
 \item \textbf{Izolacja środowiska analitycznego:} Wykorzystanie maszyny wirtualnej Oracle VM VirtualBox z systemem Windows do uruchamiania badanych plików poza głównym systemem operacyjnym komputera hosta.
 \item \textbf{Kontrola komunikacji host--gość:} Wykorzystanie mechanizmu Guest Control do kontrolowanego przesyłania plików pomiędzy komputerem hosta a maszyną wirtualną.
 \item \textbf{Ograniczenie dostępu do zasobów hosta:} Odpowiednia konfiguracja maszyny wirtualnej, obejmująca ograniczenie dostępu do sieci, schowka współdzielonego oraz folderów współdzielonych, w celu zmniejszenia ryzyka niepożądanego oddziaływania badanej próbki na system hosta.
+\item \textbf{Bezpieczne generowanie szablonu raportu:} Zastosowanie funkcji \texttt{html.escape} przy wstawianiu danych z analizy do szablonu HTML przed konwersją do PDF, co ogranicza ryzyko wstrzyknięcia kodu znacznikowego przez nazwy plików lub komunikaty zdarzeń.
+\item \textbf{Porządkowanie zasobów w bloku \texttt{finally}:} Zapewnienie twardego wyłączenia maszyny wirtualnej (\texttt{poweroff\_vm()}) oraz usunięcia tymczasowych katalogów Sysmon na hoście niezależnie od tego, czy analiza zakończyła się powodzeniem, czy zgłosiła błąd.
 \end{itemize}
 
 \section{Plan realizacji}
@@ -162,14 +255,48 @@ Harmonogram prac nad projektem obejmuje następujące etapy:
 \item \textbf{Zaawansowana detekcja statyczna:} Implementacja obliczania entropii Shannona dla sekcji pliku ($H(X) > 7.2$) oraz wykrywania podejrzanych funkcji API (iniekcje pamięci, dynamiczne ładowanie).
 \item \textbf{Moduł analizy dynamicznej i piaskownicy:} Przygotowanie izolowanego środowiska Windows w Oracle VM VirtualBox oraz implementacja komunikacji pomiędzy hostem a maszyną wirtualną z wykorzystaniem \texttt{VBoxManage} i mechanizmu Guest Control. Etap obejmuje przesyłanie badanych plików do maszyny wirtualnej, ich kontrolowane uruchamianie oraz pobieranie wyników analizy.
 \item \textbf{Silnik oceny ryzyka i powiadomienia UI:} Rozbudowa algorytmu wyznaczającego poziom zagrożenia (\textit{Niskie}, \textit{Średnie}, \textit{Wysokie}) na podstawie wyników analizy statycznej i dynamicznej oraz prezentacja rezultatów w postaci karty ryzyka i powiadomień typu \textit{toast}.
-\item \textbf{Testy, dokumentacja i finalizacja:} Konfiguracja i wykorzystanie narzędzi Sysmon oraz Process Monitor (Procmon) do rejestrowania aktywności systemu Windows, przygotowanie mechanizmu eksportowania i przetwarzania logów, implementacja prezentacji zdarzeń w interfejsie, przeprowadzenie testów integracyjnych oraz przygotowanie dokumentacji technicznej w formacie LaTeX.
+\item \textbf{Testy, dokumentacja i finalizacja:} Konfiguracja i wykorzystanie narzędzi Sysmon do rejestrowania aktywności systemu Windows, przygotowanie mechanizmu eksportowania i przetwarzania logów, implementacja prezentacji zdarzeń w interfejsie, przeprowadzenie testów integracyjnych oraz przygotowanie dokumentacji technicznej w formacie LaTeX.
 \end{enumerate}
 
+\section{Wymagania środowiskowe}
+\label{sec:wymagania}
+Aby uruchomić aplikację wraz z pełnym modułem analizy statycznej, piaskownicą oraz eksportem raportów PDF, środowisko uruchomieniowe powinno spełniać poniższe wymagania:
+\begin{itemize}
+\item \textbf{System operacyjny hosta i zasoby sprzętowe:} System Windows z zainstalowanym środowiskiem Python oraz zalecaną pamięcią RAM pozwalającą na jednoczesną pracę serwera aplikacyjnego, przeglądarki Chromium (Playwright) oraz maszyny wirtualnej.
+\item \textbf{Zależności oprogramowania po stronie hosta:} Zainstalowany pakiet Python wraz z bibliotekami \texttt{fastapi}, \texttt{uvicorn}, \texttt{pefile} oraz \texttt{playwright}, a także pobrana przeglądarka bezgłowa Chromium dla Playwrighta.
+\item \textbf{Środowisko wirtualne Oracle VM VirtualBox:} Zainstalowany program VirtualBox z dostępnym narzędziem \texttt{VBoxManage.exe}, skonfigurowana maszyna wirtualna \texttt{MiniSandbox-Windows} z zainstalowanymi \textit{VirtualBox Guest Additions}, skonfigurowany agent \texttt{Sysmon}, skrypt \texttt{Export-Sysmon.ps1} oraz utworzony snapshot bazowy \texttt{CzystyStan\_Sysmon}.
+\end{itemize}
 
-\section{Oczekiwany rezultat}
+\section{Scenariusze testowe}
+\label{sec:scenariusze}
+Działanie aplikacji weryfikowano w przykładowych scenariuszach obejmujących trzy poziomy klasyfikacji ryzyka w silniku oceny zagrożenia:
+\begin{enumerate}
+\item \textbf{Scenariusz 1 -- Ryzyko niskie ($0\text{--}2$ pkt):} Próbką testową jest prosty, podpisany lub standardowy program narzędziowy o prawidłowym nagłówku PE, niskiej entropii sekcji oraz braku podejrzanych importów API i anomalnych zachowań w piaskownicy. W trakcie analizy odnotowywane są podstawowe zdarzenia uruchomienia/zakończenia procesu bez wskaźników iniekcji, dostępu do \texttt{lsass.exe} czy modyfikacji autostartu, co skutkuje niskim wynikiem punktowym i etykietą \textit{Niskie}.
+\item \textbf{Scenariusz 2 -- Ryzyko średnie ($3\text{--}5$ pkt):} Próbką testową jest program wykazujący wybrane pojedyncze anomalie statyczne lub behawioralne, na przykład sekcję o podwyższonej entropii, import wybranych funkcji API lub wywołanie narzędzia systemowego (\texttt{cmd} lub \texttt{powershell}) bądź zapytania DNS w trakcie okna obserwacji w maszynie 
+wirtualnej. Łączna liczba punktów mieści się w przedziale $3\text{--}5$ pkt, co klasyfikuje próbkę jako \textit{Średnie}.
+\item \textbf{Scenariusz 3 -- Ryzyko wysokie ($\ge 6$ pkt):} Próbką testową jest program symulujący lub zawierający szereg wskaźników wysokiego ryzyka, takich jak podejrzane ciągi w treści binarnej, niepodpisany nagłówek PE z anomalią strukturalną oraz aktywności dynamiczne zarejestrowane przez Sysmon (np. zdalne utworzenie wątku, dostęp do procesu \texttt{lsass.exe}, modyfikacja kluczy rejestru autostartu lub utworzenie nowych plików wykonywalnych). Sumaryczny wynik osiąga co najmniej $6$ pkt i skutkuje oceną \textit{Wysokie}.
+\end{enumerate}
+
+\section{Podział obowiązków w zespole}
+\label{sec:obowiazki}
+Prace nad projektem realizowano zespołowo z podziałem na główne obszary odpowiedzialności:
+\begin{itemize}
+\item \textbf{Olimpia Dejko:} współudział w projektowaniu i wdrażaniu logiki aplikacji, mechanizmów analizy oraz przygotowaniu dokumentacji technicznej projektu.
+\item \textbf{Natalia Bardadyn:} współudział w projektowaniu i wdrażaniu logiki aplikacji, integracji środowiska oraz przygotowaniu dokumentacji technicznej projektu.
+\end{itemize}
+
+\section{Podsumowanie i osiągnięte rezultaty}
 \label{sec:rezultat}
-Rezultatem projektu ma być działająca aplikacja z interfejsem graficznym, umożliwiająca przeprowadzanie hybrydowej analizy plików wykonywalnych systemu Windows, obejmującej analizę statyczną oraz dynamiczną w odizolowanym środowisku maszyny wirtualnej. Aplikacja będzie umożliwiać badanie struktury plików PE, obliczanie sum kontrolnych, analizę entropii oraz identyfikację podejrzanych funkcji API. W ramach analizy dynamicznej przewidziane jest kontrolowane uruchamianie badanych programów w maszynie wirtualnej oraz rejestrowanie wybranych zdarzeń systemowych z wykorzystaniem narzędzi Sysmon i Process Monitor (Procmon).
-Wyniki obu rodzajów analizy będą wykorzystywane do oceny poziomu ryzyka i prezentowane w interfejsie graficznym w postaci czytelnego zestawienia zdarzeń oraz raportu podsumowującego. Projekt ma również umożliwić praktyczne zaprezentowanie metod analizy oprogramowania oraz sposobów wykorzystania informacji o jego strukturze i zachowaniu w kontekście cyberbezpieczeństwa.
+Rezultatem projektu jest działająca aplikacja z interfejsem graficznym, umożliwiająca przeprowadzanie hybrydowej analizy plików wykonywalnych systemu Windows, obejmującej analizę statyczną oraz dynamiczną w odizolowanym środowisku maszyny wirtualnej. Aplikacja umożliwia badanie struktury plików PE, obliczanie sum kontrolnych, analizę entropii oraz identyfikację podejrzanych funkcji API. W ramach analizy dynamicznej przewidziane jest kontrolowane uruchamianie badanych programów w maszynie wirtualnej oraz rejestrowanie wybranych zdarzeń systemowych z wykorzystaniem narzędzi Sysmon.
+Wyniki obu rodzajów analizy wykorzystywane są do oceny poziomu ryzyka i prezentowane w interfejsie graficznym w postaci czytelnego zestawienia zdarzeń oraz raportu podsumowującego. Projekt umożliwia również praktyczne zaprezentowanie metod analizy oprogramowania oraz sposobów wykorzystania informacji o jego strukturze i zachowaniu w kontekście cyberbezpieczeństwa.
 
+\subsection{Zakres i ograniczenia bieżącej wersji}
+Aplikacja ma charakter badawczo-demonstracyjny i wiąże się z kilkoma praktycznymi ograniczeniami wynikającymi z przyjętej architektury:
+\begin{itemize}
+\item Obsługiwane są wyłącznie pliki wykonywalne systemu Windows z rozszerzeniem \texttt{.exe}.
+\item Sprawdzenie podpisu cyfrowego \textit{Authenticode} weryfikuje wyłącznie obecność wpisu w katalogu bezpieczeństwa nagłówka PE, bez pełnej kryptograficznej walidacji łańcucha certyfikatów i statusu odwołania.
+\item Poprawne działanie etapu dynamicznego zależy od gotowości usług \textit{VirtualBox Guest Additions}, poprawności snapshotu \texttt{CzystyStan\_Sysmon} oraz dostępności skryptu \texttt{Export-Sysmon.ps1} wewnątrz maszyny wirtualnej.
+\item Algorytm oceny ryzyka opiera się na ustalonych regułach heurystycznych i progach punktowych, dlatego wymaga interpretacji analitycznej przy nietypowych lub złożonych próbkach.
+\end{itemize}
 
 \end{document}
