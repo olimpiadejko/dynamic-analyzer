@@ -8,7 +8,7 @@ from .config import (
     VM_START_TIMEOUT,
     VM_SHUTDOWN_TIMEOUT,
     VM_STATE_TIMEOUT,
-    VBOX_COMMAND_TIMEOUT
+    VBOX_COMMAND_TIMEOUT,
 )
 
 # Dane logowania do systemu gościa
@@ -42,7 +42,7 @@ def check_vbox_available() -> bool:
             capture_output=True,
             text=True,
             timeout=10,
-            check=True
+            check=True,
         )
         return True
     except (subprocess.TimeoutExpired, subprocess.CalledProcessError, OSError):
@@ -60,7 +60,7 @@ def run_vbox_command(*args: str) -> str:
             capture_output=True,
             text=True,
             timeout=VBOX_COMMAND_TIMEOUT,
-            check=True
+            check=True,
         )
         return result.stdout
 
@@ -94,14 +94,14 @@ def wait_for_guest_additions(timeout: int = 60) -> bool:
                 "--username", GUEST_USER,
                 "--password", GUEST_PASS,
                 "--exe", "C:\\Windows\\System32\\cmd.exe",
-                "--", "cmd.exe", "/c", "echo ready"
+                "--", "cmd.exe", "/c", "echo ready",
             )
             return True
 
         except VirtualBoxTimeoutError:
             time.sleep(2)
 
-        except VirtualBoxCommandError as exc:
+        except VirtualBoxCommandError:
             # Błąd polecenia może być przejściowy podczas uruchamiania Windows.
             time.sleep(2)
 
@@ -127,7 +127,7 @@ def copy_file_to_guest(host_path: str, guest_path: str = "C:\\Temp\\"):
         "--username", GUEST_USER,
         "--password", GUEST_PASS,
         "--target-directory", guest_path,
-        str(source.resolve())
+        str(source.resolve()),
     )
 
 
@@ -140,78 +140,45 @@ def run_sample_in_guest(guest_exe_path: str):
         "guestcontrol", VM_NAME, "start",
         "--username", GUEST_USER,
         "--password", GUEST_PASS,
-        "--exe", guest_exe_path
+        "--exe", guest_exe_path,
     )
 
 
-
-def export_and_fetch_sysmon_json(host_dest_json: str):
+def export_and_fetch_sysmon_json(
+    host_dest_json: str,
+    guest_script_path: str = r"C:\SandboxTools\Export-Sysmon.ps1",
+    guest_json_path: str = r"C:\SandboxTools\sysmon_events.json",
+) -> str:
     """Uruchamia Export-Sysmon.ps1 w VM i kopiuje wynikowy plik JSON na hosta."""
-    
     destination = Path(host_dest_json)
+    destination.parent.mkdir(parents=True, exist_ok=True)
 
-    if not destination.exists():
-        destination.mkdir(parents=True, exist_ok=True)
-
-    if not destination.is_dir():
-        raise NotADirectoryError(
-            f"Ścieżka docelowa nie jest katalogiem: {host_dest_json}"
-        )
-
-    # 1. Uruchomienie skryptu eksportującego logi Sysmon
+    # 1. Uruchomienie skryptu eksportującego logi Sysmon w maszynie wirtualnej
     run_vbox_command(
         "guestcontrol", VM_NAME, "run",
         "--username", GUEST_USER,
         "--password", GUEST_PASS,
-        "--exe", "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "--exe", r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
         "--", "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
-        "-File", "C:\\SandboxTools\\Export-Sysmon.ps1"
+        "-File", guest_script_path,
+        "-OutFile", guest_json_path,
     )
 
-    # 2. Sprawdzenie, czy istnieją pliki JSON, i wybranie najnowszego
-    run_vbox_command(
-        "guestcontrol", VM_NAME, "run",
-        "--username", GUEST_USER,
-        "--password", GUEST_PASS,
-        "--exe", "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
-        "--", "powershell.exe", "-NoProfile", "-Command",
-        """
-        $files = Get-ChildItem 'E:\\AnalysisResults\\Sysmon\\*.json' |
-            Where-Object { $_.Name -ne 'latest.json' }
-
-        if (-not $files) {
-            Write-Error 'Nie znaleziono plików JSON z logami Sysmon.'
-            exit 1
-        }
-
-        $latest = $files |
-            Sort-Object LastWriteTime -Descending |
-            Select-Object -First 1
-
-        Copy-Item $latest.FullName `
-            -Destination 'E:\\AnalysisResults\\Sysmon\\latest.json' -Force
-        """
-    )
-
-    # 3. Pobranie latest.json z VM na komputer hosta
+    # 2. Skopiowanie pliku JSON z VM na hosta
     run_vbox_command(
         "guestcontrol", VM_NAME, "copyfrom",
         "--username", GUEST_USER,
         "--password", GUEST_PASS,
-        "--target-directory", str(destination.resolve()),
-        "E:\\AnalysisResults\\Sysmon\\latest.json"
+        guest_json_path,
+        str(destination.resolve()),
     )
 
-    # 4. Sprawdzenie, czy plik został pobrany
-    downloaded_file = destination / "latest.json"
-
-    if not downloaded_file.is_file():
+    if not destination.is_file():
         raise FileNotFoundError(
-            f"Nie znaleziono pobranego pliku: {downloaded_file}"
+            f"Nie znaleziono pobranego pliku: {destination}"
         )
 
-    return str(downloaded_file.resolve())
-
+    return str(destination.resolve())
 
 
 def get_vm_info() -> dict:

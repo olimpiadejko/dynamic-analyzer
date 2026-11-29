@@ -96,14 +96,44 @@ def calculate_section_entropy(data: bytes) -> float:
 
 def extract_iocs_from_binary(data: bytes) -> dict:
     """Wyciąga z pliku binarnego zakodowane adresy URL, IP oraz podejrzane polecenia/klucze."""
-    urls = set(re.findall(rb"https?://[a-zA-Z0-9.\-_:/?#\[\]@!$&'()*+,;=]{5,120}", data))
-    ips = set(re.findall(rb"\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b", data))
-    valid_ips = [
-        ip.decode("ascii", errors="ignore")
-        for ip in ips
-        if not ip.startswith((b"0.", b"127.", b"255.")) and ip != b"1.0.0.0"
-    ]
-    decoded_urls = [u.decode("ascii", errors="ignore") for u in urls]
+    raw_urls = set(re.findall(rb"https?://[a-zA-Z0-9.\-_:/?#\[\]@!$&'()*+,;=]{5,120}", data))
+    benign_url_domains = (
+        "microsoft.com",
+        "windowsupdate.com",
+        "digicert.com",
+        "verisign.com",
+        "globalsign.com",
+        "sectigo.com",
+        "entrust.net",
+        "w3.org",
+        "xml.org",
+        "schemas.",
+        "crl.",
+        "ocsp."
+    )
+    decoded_urls = []
+    for u in raw_urls:
+        url_str = u.decode("ascii", errors="ignore").rstrip("0Z")
+        if not any(domain in url_str.lower() for domain in benign_url_domains):
+            decoded_urls.append(url_str)
+
+    # Poprawny regex IPv4 (oktety 0-255) z odfiltrowaniem zakresów technicznych i typowych OID
+    ipv4_pattern = rb"\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b"
+    raw_ips = set(re.findall(ipv4_pattern, data))
+    valid_ips = []
+    for ip_bytes in raw_ips:
+        ip_str = ip_bytes.decode("ascii", errors="ignore")
+        parts = [int(p) for p in ip_str.split(".")]
+        # Pomijamy 0.x.x.x, 127.x.x.x, 10.x.x.x, 192.168.x.x, 224+, kończące się na .0 oraz typowe OID (np. 1.3.6.1, 2.16.840.1, 4.1.311.x)
+        if parts[0] in (0, 1, 2, 4, 6, 10, 16, 127) or parts[0] >= 224:
+            continue
+        if parts[0] == 192 and parts[1] == 168:
+            continue
+        if parts[0] == 172 and 16 <= parts[1] <= 31:
+            continue
+        if parts[3] == 0:
+            continue
+        valid_ips.append(ip_str)
 
     suspicious_patterns = {
         "vssadmin": "Próba usunięcia kopii zapasowych (Ransomware)",
@@ -133,7 +163,7 @@ def extract_iocs_from_binary(data: bytes) -> dict:
 
 
 def calculate_risk_level(score: int) -> str:
-    if score >= 6:
+    if score >= 7:
         return "Wysokie"
     elif score >= 3:
         return "Średnie"
@@ -199,7 +229,7 @@ async def analyze_file(
                 "type": "Sieć"
             })
         if iocs["behaviors"]:
-            risk_score += min(4, len(iocs["behaviors"]) * 2)
+            risk_score += min(2, len(iocs["behaviors"]))
             events.append({
                 "time": current_time,
                 "message": f"Podejrzane ciągi znaków w pliku: {', '.join(iocs['behaviors'][:4])}",
@@ -227,7 +257,7 @@ async def analyze_file(
             # Sprawdzenie podpisu cyfrowego (Authenticode)
             sec_dir = pe.OPTIONAL_HEADER.DATA_DIRECTORY[pefile.DIRECTORY_ENTRY['IMAGE_DIRECTORY_ENTRY_SECURITY']]
             if sec_dir.VirtualAddress > 0 and sec_dir.Size > 0:
-                risk_score = max(0, risk_score - 1)
+                risk_score = max(0, risk_score - 3)
                 events.append({
                     "time": current_time,
                     "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
@@ -293,7 +323,7 @@ async def analyze_file(
                             suspicious_imports.append(f"{dll_name}: {function_name}")
 
             if suspicious_imports:
-                risk_score += min(4, len(suspicious_imports))
+                risk_score += min(2, len(suspicious_imports) // 2)
                 sus_preview = ", ".join(suspicious_imports[:5])
                 events.append({
                     "time": current_time,
@@ -340,17 +370,19 @@ async def analyze_file(
 
             time.sleep(max(1, min(timeout, 60)))
 
-            downloaded_json_path = export_and_fetch_sysmon_json(temp_sysmon_dir)
+            os.makedirs(temp_sysmon_dir, exist_ok=True)
+            expected_json_path = os.path.join(temp_sysmon_dir, "latest.json")
+            downloaded_json_path = export_and_fetch_sysmon_json(expected_json_path)
 
+            tracked_guids = set()
             if os.path.exists(downloaded_json_path):
                 with open(downloaded_json_path, "r", encoding="utf-8-sig") as jf:
                     sysmon_events = json.load(jf)
                     if isinstance(sysmon_events, dict):
                         sysmon_events = [sysmon_events]
 
-                tracked_guids = set()
                 for ev in sysmon_events:
-                    ev_data = ev.get("EventData", {})
+                    ev_data = ev.get("Data") or ev.get("EventData") or {}
                     image = str(ev_data.get("Image", ""))
                     parent_image = str(ev_data.get("ParentImage", ""))
                     proc_guid = ev_data.get("ProcessGuid")
@@ -364,13 +396,13 @@ async def analyze_file(
 
                 for _ in range(2):
                     for ev in sysmon_events:
-                        ev_data = ev.get("EventData", {})
+                        ev_data = ev.get("Data") or ev.get("EventData") or {}
                         if ev_data.get("ParentProcessGuid") in tracked_guids and ev_data.get("ProcessGuid"):
                             tracked_guids.add(ev_data.get("ProcessGuid"))
 
                 for ev in sysmon_events:
                     ev_id = int(ev.get("EventId", 0))
-                    ev_data = ev.get("EventData", {})
+                    ev_data = ev.get("Data") or ev.get("EventData") or {}
                     image = str(ev_data.get("Image", ""))
                     parent = str(ev_data.get("ParentImage", ""))
                     proc_guid = ev_data.get("ProcessGuid")
@@ -548,6 +580,7 @@ async def clear_history():
     ANALYSIS_HISTORY.clear()
     save_history(ANALYSIS_HISTORY)
     return {"status": "cleared"}
+
 
 @app.get("/api/report/{analysis_id}")
 async def download_report(analysis_id: str):

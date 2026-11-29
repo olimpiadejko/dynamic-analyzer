@@ -1,5 +1,276 @@
 [
   {
+    "id": "76d9ec06",
+    "filename": "procexp64a.exe",
+    "timestamp": "2026-11-29 18:17:09",
+    "size_mb": 2.49,
+    "risk_level": "Średnie",
+    "events": [
+      {
+        "time": "18:16:13",
+        "message": "Wgrano plik (procexp64a.exe). SHA-256: 4b6e981bfce35ba59f7b06458915c407c750535435bd3a03493a7e56376a2de1",
+        "type": "Plik"
+      },
+      {
+        "time": "18:16:13",
+        "message": "MD5: 3945f62e9d57a8b0dd40edf4e5f4cb9b",
+        "type": "Plik"
+      },
+      {
+        "time": "18:16:13",
+        "message": "Wykryte adresy URL w pliku (1): https://www.sysinternals.com",
+        "type": "Sieć"
+      },
+      {
+        "time": "18:16:13",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "18:16:13",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "18:16:13",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 7",
+        "type": "Proces"
+      },
+      {
+        "time": "18:16:13",
+        "message": "Wykryte podejrzane funkcje API (6): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA",
+        "type": "Proces"
+      },
+      {
+        "time": "18:16:13",
+        "message": "Liczba wykrytych importów łącznie: 687",
+        "type": "Plik"
+      },
+      {
+        "time": "18:16:13",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "18:17:05",
+        "message": "Ostrzeżenie piaskownicy VM: VBoxManage.exe: error: File copy failed\nVBoxManage.exe: error: Guest file \"C:\\Temp\\c64c36e3-4367-4d85-8c46-784b7c628d86.exe\" could not be created or replaced: Path to guest file \"C:\\Temp\\c64c36e3-4367-4d85-8c46-784b7c628d86.exe\" not found\nVBoxManage.exe: error: Details: code VBOX_E_IPRT_ERROR (0x80bb0005), component GuestSessionWrap, interface IGuestSession\nVBoxManage.exe: error: Context: \"enum RTEXITCODE __cdecl gctlHandleCopy(struct GCTLCMDCTX *,int,char **,bool)\" at line 1838 of file VBoxManageGuestCtrl.cpp\nVBoxManage.exe: error: Guest file \"C:\\Temp\\c64c36e3-4367-4d85-8c46-784b7c628d86.exe\" could not be created or replaced: Path to guest file \"C:\\Temp\\c64c36e3-4367-4d85-8c46-784b7c628d86.exe\" not found.",
+        "type": "Zasoby"
+      },
+      {
+        "time": "18:17:09",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 56.8s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "39d754df",
+    "filename": "procexp.exe",
+    "timestamp": "2026-11-29 17:51:02",
+    "size_mb": 4.61,
+    "risk_level": "Średnie",
+    "events": [
+      {
+        "time": "17:49:36",
+        "message": "Wgrano plik (procexp.exe). SHA-256: d6112a1ff7caccbaf3dd06af6db72355f007c114f5a09fe96f83eb4105cc9b61",
+        "type": "Plik"
+      },
+      {
+        "time": "17:49:36",
+        "message": "MD5: 965b5f0b95e6b44fea42a84c3a08af53",
+        "type": "Plik"
+      },
+      {
+        "time": "17:49:36",
+        "message": "Wykryte adresy URL w pliku (1): https://www.sysinternals.com",
+        "type": "Sieć"
+      },
+      {
+        "time": "17:49:36",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "17:49:36",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "17:49:36",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 6",
+        "type": "Proces"
+      },
+      {
+        "time": "17:49:36",
+        "message": "Wykryte podejrzane funkcje API (6): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA",
+        "type": "Proces"
+      },
+      {
+        "time": "17:49:36",
+        "message": "Liczba wykrytych importów łącznie: 683",
+        "type": "Plik"
+      },
+      {
+        "time": "17:49:37",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "17:50:55",
+        "message": "Ostrzeżenie piaskownicy VM: VBoxManage.exe: error: File copy failed\nVBoxManage.exe: error: Guest file \"C:\\Temp\\277615aa-f1d2-41ae-a8d6-1fc19d5bc021.exe\" could not be created or replaced: Path to guest file \"C:\\Temp\\277615aa-f1d2-41ae-a8d6-1fc19d5bc021.exe\" not found\nVBoxManage.exe: error: Details: code VBOX_E_IPRT_ERROR (0x80bb0005), component GuestSessionWrap, interface IGuestSession\nVBoxManage.exe: error: Context: \"enum RTEXITCODE __cdecl gctlHandleCopy(struct GCTLCMDCTX *,int,char **,bool)\" at line 1838 of file VBoxManageGuestCtrl.cpp\nVBoxManage.exe: error: Guest file \"C:\\Temp\\277615aa-f1d2-41ae-a8d6-1fc19d5bc021.exe\" could not be created or replaced: Path to guest file \"C:\\Temp\\277615aa-f1d2-41ae-a8d6-1fc19d5bc021.exe\" not found.",
+        "type": "Zasoby"
+      },
+      {
+        "time": "17:51:02",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 86.3s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "2e1df8f8",
+    "filename": "procexp64.exe",
+    "timestamp": "2026-11-29 17:45:52",
+    "size_mb": 2.42,
+    "risk_level": "Średnie",
+    "events": [
+      {
+        "time": "17:43:49",
+        "message": "Wgrano plik (procexp64.exe). SHA-256: 425c773cf1ae99f79616493cbd60c2b7fa9941ff5854ea0d71b2549d59703429",
+        "type": "Plik"
+      },
+      {
+        "time": "17:43:49",
+        "message": "MD5: 0954a6c3e761ba6c656c38a6ff8bfc4c",
+        "type": "Plik"
+      },
+      {
+        "time": "17:43:49",
+        "message": "Wykryte adresy URL w pliku (1): https://www.sysinternals.com",
+        "type": "Sieć"
+      },
+      {
+        "time": "17:43:49",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "17:43:49",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "17:43:49",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 7",
+        "type": "Proces"
+      },
+      {
+        "time": "17:43:49",
+        "message": "Wykryte podejrzane funkcje API (6): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA",
+        "type": "Proces"
+      },
+      {
+        "time": "17:43:49",
+        "message": "Liczba wykrytych importów łącznie: 691",
+        "type": "Plik"
+      },
+      {
+        "time": "17:43:50",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "17:44:49",
+        "message": "Uruchamianie próbki procexp64.exe w izolowanej piaskownicy (czas obserwacji: 10s)...",
+        "type": "Proces"
+      },
+      {
+        "time": "17:45:47",
+        "message": "Ostrzeżenie piaskownicy VM: Cannot process the command because of a missing parameter. A command must follow -Command.\nGet-ChildItem : Cannot find drive. A drive with the name 'E' does not exist.\nAt line:2 char:18\n+         $files = Get-ChildItem 'E:\\AnalysisResults\\Sysmon\\*.json' |\n+                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n    + CategoryInfo          : ObjectNotFound: (E:String) [Get-ChildItem], DriveNotFoundException\n    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.GetChildItemCommand\n \npowershell.exe -NoProfile -Command \n        $files = Get-ChildItem 'E:\\AnalysisResults\\Sysmon\\*.json' |\n            Where-Object { $_.Name -ne 'latest.json' }\n        if (-not $files) {\n            Write-Error 'Nie znaleziono plik˘w JSON z logami Sysmon.'\n            exit 1\n        }\n        $latest = $files |\n            Sort-Object LastWriteTime -Descending |\n            Select-Object -First 1\n        Copy-Item $latest.FullName `\n            -Destination 'E:\\AnalysisResults\\Sysmon\\latest.json' -Force\n         : Nie znaleziono plik˘w JSON z logami Sysmon.\n    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException\n    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException",
+        "type": "Zasoby"
+      },
+      {
+        "time": "17:45:52",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 122.6s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "1d0c4d2d",
+    "filename": "autorunsc.exe",
+    "timestamp": "2026-11-29 17:43:17",
+    "size_mb": 1.26,
+    "risk_level": "Średnie",
+    "events": [
+      {
+        "time": "17:41:45",
+        "message": "Wgrano plik (autorunsc.exe). SHA-256: a2394a11272ae38e7fb6ea862e783daa6d704a3d9c73a51dfe978b7692df6b1f",
+        "type": "Plik"
+      },
+      {
+        "time": "17:41:45",
+        "message": "MD5: 3fae7e14f8956b19283140c69499eb47",
+        "type": "Plik"
+      },
+      {
+        "time": "17:41:45",
+        "message": "Wykryte adresy URL w pliku (2): https://www.sysinternals.com, https://www.virustotal.com/about/terms-of-service",
+        "type": "Sieć"
+      },
+      {
+        "time": "17:41:45",
+        "message": "Wykryte adresy IP w pliku (3): 5.2.3.5, 5.5.7.3, 5.5.8.2",
+        "type": "Sieć"
+      },
+      {
+        "time": "17:41:45",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "17:41:45",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "17:41:45",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 5",
+        "type": "Proces"
+      },
+      {
+        "time": "17:41:45",
+        "message": "Wykryte podejrzane funkcje API (3): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: GetProcAddress, KERNEL32.dll: LoadLibraryW",
+        "type": "Proces"
+      },
+      {
+        "time": "17:41:45",
+        "message": "Liczba wykrytych importów łącznie: 222",
+        "type": "Plik"
+      },
+      {
+        "time": "17:41:46",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "17:42:34",
+        "message": "Uruchamianie próbki autorunsc.exe w izolowanej piaskownicy (czas obserwacji: 10s)...",
+        "type": "Proces"
+      },
+      {
+        "time": "17:43:13",
+        "message": "Ostrzeżenie piaskownicy VM: Cannot process the command because of a missing parameter. A command must follow -Command.\nGet-ChildItem : Cannot find drive. A drive with the name 'E' does not exist.\nAt line:2 char:18\n+         $files = Get-ChildItem 'E:\\AnalysisResults\\Sysmon\\*.json' |\n+                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n    + CategoryInfo          : ObjectNotFound: (E:String) [Get-ChildItem], DriveNotFoundException\n    + FullyQualifiedErrorId : DriveNotFound,Microsoft.PowerShell.Commands.GetChildItemCommand\n \npowershell.exe -NoProfile -Command \n        $files = Get-ChildItem 'E:\\AnalysisResults\\Sysmon\\*.json' |\n            Where-Object { $_.Name -ne 'latest.json' }\n        if (-not $files) {\n            Write-Error 'Nie znaleziono plik˘w JSON z logami Sysmon.'\n            exit 1\n        }\n        $latest = $files |\n            Sort-Object LastWriteTime -Descending |\n            Select-Object -First 1\n        Copy-Item $latest.FullName `\n            -Destination 'E:\\AnalysisResults\\Sysmon\\latest.json' -Force\n         : Nie znaleziono plik˘w JSON z logami Sysmon.\n    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException\n    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException",
+        "type": "Zasoby"
+      },
+      {
+        "time": "17:43:17",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 91.5s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
     "id": "888f999c",
     "filename": "autorunsc.exe",
     "timestamp": "2026-11-29 17:33:34",
