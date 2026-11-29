@@ -10,6 +10,10 @@
 
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{array}
+\usepackage{ragged2e}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
 \usepackage[a4paper, margin=2.5cm]{geometry}
 
 \hyphenpenalty=10000 % wyłącza dzielenie wyrazów na końcu linii
@@ -141,6 +145,15 @@ Kod źródłowy oraz pliki konfiguracyjne aplikacji zostały uporządkowane w lo
 \item \texttt{frontend/index.html}, \texttt{frontend/app.js}, \texttt{frontend/style.css} -- interfejs użytkownika, obsługa zdarzeń i filtrów, okna modalne historii i ustawień oraz oprawa wizualna.
 \end{itemize}
 
+\subsection{Szczegóły integracji z maszyną wirtualną i eksportu Sysmon}
+Komunikacja z maszyną wirtualną \texttt{MiniSandbox-Windows} (zdefiniowaną w \texttt{backend/sandbox/config.py}) realizowana jest przez \texttt{VBoxManage.exe} dla użytkownika gościa \texttt{SandboxUser} w następującej kolejności:
+\begin{enumerate}
+\item Jeśli maszyna nie jest w stanie \texttt{poweroff}, wykonywane jest twarde wyłączenie (\texttt{poweroff\_vm()}), a następnie przywracany jest snapshot \texttt{CzystyStan\_Sysmon} i uruchamiana VM (\texttt{start\_vm()}).
+\item Funkcja \texttt{copy\_file\_to\_guest()} oczekuje na gotowość usług \textit{Guest Additions} (\texttt{wait\_for\_guest\_additions()}) i kopiuje próbkę do katalogu \texttt{C:\textbackslash Temp\textbackslash<uuid>.exe}.
+\item Próbka uruchamiana jest poleceniem \texttt{guestcontrol ... start} (\texttt{run\_sample\_in\_guest()}), po czym backend wstrzymuje wykonanie na czas \texttt{max(1, min(timeout, 60))} sekund.
+\item Funkcja \texttt{export\_and\_fetch\_sysmon\_json()} uruchamia wewnątrz gościa skrypt \texttt{C:\textbackslash SandboxTools\textbackslash Export-Sysmon.ps1 -OutFile C:\textbackslash SandboxTools\textbackslash sysmon\_events.json}, pobiera plik na hosta do tymczasowego katalogu \texttt{uploads/sysmon\_<uuid>/latest.json} i filtruje zdarzenia po powiązaniach \texttt{ProcessGuid} / \texttt{ParentProcessGuid}.
+\end{enumerate}
+
 \newpage
 \section{Specyfikacja REST API oraz model oceny ryzyka}
 \label{sec:api_i_ryzyko}
@@ -172,22 +185,24 @@ Końcowa klasyfikacja zagrożenia opiera się na sumie punktów (\texttt{risk\_s
 \toprule
 \textbf{Etap} & \textbf{Wykryty wskaźnik / Zdarzenie Sysmon} & \textbf{Waga (pkt)} \\
 \midrule
-Statyczny & Zakodowane adresy URL / adresy IP w pliku binarnym & $+2$ / $+1$ \\
-Statyczny & Podejrzane ciągi znaków (np. \texttt{vssadmin}, Anti-VM, Anti-Debug) & $+2$ za wzorzec (maks. $+4$) \\
-Statyczny & Anomalia daty kompilacji PE (\textit{Timestomping}) & $+2$ \\
-Statyczny & Sekcja z \texttt{SizeOfRawData == 0} lub entropia $H(X) > 7.2$ & $+2$ za sekcję \\
-Statyczny & Import podejrzanych funkcji Windows API & $+1$ za funkcję (maks. $+4$) \\
-Statyczny & Obecność podpisu cyfrowego \textit{Authenticode} & $-1$ \\
-Dynamiczny & Uruchomienie narzędzi systemowych LOLBins (\texttt{powershell}, \texttt{cmd}, \texttt{mshta}) & $+2$ \\
+Statyczny & Wykrycie odfiltrowanych adresów URL / adresów IP w pliku & $+2$ / $+1$ \\
+Statyczny & Podejrzane ciągi znaków (IOC / zachowania, np. \texttt{vssadmin}, Anti-VM, Anti-Debug) & $+1$ lub $+2$ (maks. $+2$) \\
+Statyczny & Anomalia daty kompilacji PE (\textit{Timestomping} -- przed 1990 r. lub $>24\text{h}$ w przyszłość) & $+2$ \\
+Statyczny & Sekcja z \texttt{SizeOfRawData == 0} i \texttt{Misc\_VirtualSize > 0} & $+2$ za sekcję \\
+Statyczny & Wysoka entropia sekcji PE ($H(X) > 7.2$) & $+2$ za sekcję \\
+Statyczny & Import podejrzanych funkcji Windows API (\texttt{min(2, liczba // 2)}) & $+1$ lub $+2$ (maks. $+2$) \\
+Statyczny & Obecność wpisu podpisu cyfrowego \textit{Authenticode} (z zabezpieczeniem $\ge 0$) & $-3$ \\
+Dynamiczny & Uruchomienie narzędzi LOLBins (\texttt{powershell.exe}, \texttt{cmd.exe}, \texttt{mshta.exe}, \texttt{rundll32.exe}, \texttt{regsvr32.exe}) -- Event ID 1 & $+2$ \\
 Dynamiczny & Wstrzyknięcie wątku zdalnego -- Sysmon Event ID 8 (\texttt{CreateRemoteThread}) & $+4$ \\
 Dynamiczny & Dostęp do pamięci procesu \texttt{lsass.exe} -- Sysmon Event ID 10 & $+5$ \\
-Dynamiczny & Utworzenie pliku wykonywalnego/skryptu (\texttt{.exe}, \texttt{.dll}, \texttt{.ps1}) -- Event ID 11 & $+2$ \\
-Dynamiczny & Modyfikacja kluczowych gałęzi rejestru (np. \texttt{\textbackslash Run}, \texttt{Services}) -- Event ID 12--14 & $+3$ \\
-Dynamiczny & Wykonanie zapytania DNS przez badany proces -- Sysmon Event ID 22 & $+1$ \\
+Dynamiczny & Utworzenie pliku wykonywalnego/skryptu (\texttt{.exe}, \texttt{.dll}, \texttt{.bat}, \texttt{.ps1}, \texttt{.vbs}) -- Event ID 11 & $+2$ \\
+Dynamiczny & Modyfikacja kluczowych gałęzi rejestru (\texttt{\textbackslash run}, \texttt{winlogon}, \texttt{services}, \texttt{windows defender}) -- Event ID 12--14 & $+3$ \\
+Dynamiczny & Wykonanie zapytania DNS przez powiązany proces -- Sysmon Event ID 22 & $+1$ \\
 \bottomrule
 \end{tabularx}
-\caption{Wagi punktowe poszczególnych heurystyk w silniku oceny ryzyka}
+\caption{Faktyczne wagi punktowe heurystyk w silniku oceny ryzyka (\texttt{app.py})}
 \end{table}
+
 
 \subsection{Przetwarzane identyfikatory zdarzeń Sysmon}
 Podczas analizy dynamicznej moduł backendu filtruje zdarzenia powiązane z analizowanym plikiem oraz jego drzewem procesów (\texttt{ProcessGuid} / \texttt{ParentProcessGuid}) i mapuje je na kategorie zdarzeń:
@@ -204,31 +219,71 @@ Podczas analizy dynamicznej moduł backendu filtruje zdarzenia powiązane z anal
 
 \section{Napotkane błędy i sposoby ich rozwiązania}
 \label{sec:bledy}
-Podczas implementacji kolejnych funkcji projektu napotkano na kilka wyzwań związanych ze stanem interfejsu (UI) oraz synchronizacją kodu. Poniżej zebrano najważniejsze z nich wraz z zastosowanymi poprawkami:
+Podczas tworzenia aplikacji napotkano szereg problemów związanych z walidacją wejścia, interfejsem użytkownika, automatyzacją maszyny wirtualnej VirtualBox, eksportem raportów PDF oraz kalibracją silnika oceny ryzyka. Poniżej zestawiono je w porządku odpowiadającym kolejnym etapom prac nad projektem:
 \begin{enumerate}
+\item \textbf{Znaki specjalne i spacje w nazwach plików}\\
+\textbf{Opis:} Przesyłanie plików zawierających spacje, polskie znaki diakrytyczne lub znaki specjalne mogło powodować problemy ze ścieżkami na serwerze oraz kolizje nazw.\\
+\textbf{Rozwiązanie:} Każdemu wgranemu plikowi nadawana jest unikalna nazwa tymczasowa w formacie UUID w katalogu \texttt{uploads/}, co ujednolica i zabezpiecza operacje plikowe po stronie backendu.
+
+\item \textbf{Przesyłanie plików niebędących programami \texttt{.exe} lub plików pustych}\\
+\textbf{Opis:} Próba wgrania pliku o innym rozszerzeniu (np. \texttt{.dll}, \texttt{.zip}, \texttt{.txt}, \texttt{.py}) lub pliku pustego ($0$~bajtów) mogła prowadzić do błędów dalszego przetwarzania lub nieprzewidzianego zachowania analizatora.\\
+\textbf{Rozwiązanie:} W endpoincie \texttt{/api/analyze} (\texttt{app.py}) dodano weryfikację rozszerzenia \texttt{.exe} oraz niezerowego rozmiaru pliku. Niepoprawne pliki są odrzucane z kodem HTTP~\texttt{400}, a interfejs pozostaje gotowy do wyboru kolejnego pliku.
+
 \item \textbf{Przeciążenie serwera przez pliki o niestandardowym rozmiarze}\\
-\textbf{Opis:} Przesłanie skrajnie dużego pliku mogłoby doprowadzić do wyczerpania pamięci RAM serwera lub nadmiernego obciążenia procesora podczas parsowania struktury PE.\\
-\textbf{Rozwiązanie:} Wprowadzono restrykcyjną walidację rozmiaru przesyłanego strumienia danych po stronie backendu (maksymalnie 150 MB), odrzucającą nieodpowiednie pliki na samym początku żądania HTTP.
+\textbf{Opis:} Wysłanie bardzo dużego pliku mogło wyczerpać pamięć RAM serwera lub spowolnić procesor podczas parsowania struktury PE.\\
+\textbf{Rozwiązanie:} Wprowadzono limit rozmiaru przesyłanego pliku wynoszący maksymalnie $150\text{ MB}$, weryfikowany na początku obsługi żądania w \texttt{app.py}.
 
-\item \textbf{Znikanie przycisku wyboru pliku po błędnej walidacji lub niepowodzeniu analizy} \\
-\textbf{Opis:} Gdy użytkownik przesłał plik niebędący plikiem .exe lub gdy wystąpił błąd komunikacji z serwerem, kluczowe elementy interfejsu (takie jak przycisk wyboru/zmiany pliku) znikały, pozostawiając interfejs w zablokowanym stanie.\\
-\textbf{Rozwiązanie:} Zmodyfikowano logikę w pliku \texttt{app.js}, rozdzielając przycisk wyboru pliku od stanu analizy. Zapewniono, że przycisk wyboru pliku jest zawsze widoczny, niezależnie od wystąpienia błędu czy statusu przesłanego pliku.
+\item \textbf{Znikanie przycisku wyboru pliku po błędnej walidacji lub błędzie analizy}\\
+\textbf{Opis:} Po odrzuceniu nieprawidłowego pliku lub wystąpieniu błędu komunikacji z serwerem przycisk wyboru/zmiany pliku potrafił zniknąć, utrudniając ponowne uruchomienie analizy.\\
+\textbf{Rozwiązanie:} W pliku \texttt{app.js} oddzielono logikę przycisku wyboru pliku od aktualnego stanu analizy, tak aby pozostawał on dostępny niezależnie od błędu walidacji czy statusu żądania.
 
-\item \textbf{Znaki specjalne w nazwach plików}\\
-\textbf{Opis:} Użytkownicy mogli przesyłać pliki zawierające spacje, polskie znaki diakrytyczne lub znaki specjalne, co na backendzie mogłoby prowadzić do błędów ścieżek lub podatności bezpieczeństwa.\\
-\textbf{Rozwiązanie:} Zastosowano generowanie losowych, unikalnych nazw tymczasowych przy użyciu standardu UUID dla każdego wgrywanego pliku. Dzięki temu operacje plikowe na serwerze są przewidywalne i bezpieczne.
+\item \textbf{Surowe powiadomienia systemowe zaburzające estetykę interfejsu}\\
+\textbf{Opis:} Komunikaty o błędach (np. złym rozszerzeniu pliku lub funkcjach w budowie) wyświetlane przez standardowe okienka \texttt{alert()} nie pasowały do ciemnego motywu aplikacji.\\
+\textbf{Rozwiązanie:} Zaimplementowano wyśrodkowany baner powiadomień typu \textit{toast} w CSS z płynnym pojawianiem i zamykaniem (automatycznym lub przyciskiem zamknięcia).
 
-\item \textbf{Surowe powiadomienia systemowe zaburzające estetykę}\\
-\textbf{Opis:} Komunikaty o błędach (np. nieprawidłowe rozszerzenie pliku lub funkcja w budowie) były obsługiwane przez standardowe okienka \texttt{alert()}, co psuło spójność ciemnego, nowoczesnego motywu aplikacji.\\
-\textbf{Rozwiązanie:} Zaimplementowano dedykowany komponent baneru powiadomień  stylizowany w CSS na wzór powiadomień typu toast. Dodano węższą, wyśrodkowaną formę oraz płynne animacje pojawiania się i wygaszania, dzięki czemu błędy znikają samoczynnie po kilku sekundach lub po kliknięciu krzyżyka.
+\item \textbf{Błąd składni wywołania PowerShell oraz odwołanie do nieistniejącego dysku podczas eksportu Sysmon}\\
+\textbf{Opis:} Wczesna wersja eksportu logów Sysmon kończyła się błędami powłoki przy przekazywaniu poleceń przez parametr \texttt{-Command} oraz próbą odczytu z dysku \texttt{E:}.\\
+\textbf{Rozwiązanie:} W funkcji \texttt{export\_and\_fetch\_sysmon\_json()} (\texttt{virtualbox.py}) wprowadzono wywołanie skryptu \texttt{C:\textbackslash SandboxTools\textbackslash Export-Sysmon.ps1} z parametrem \texttt{-ExecutionPolicy Bypass -File}, zapisującego wynik na dysku \texttt{C:} i pobieranego przez \texttt{guestcontrol copyfrom}.
 
-\item \textbf{Konflikt pętli zdarzeń \texttt{asyncio} podczas generowania raportów PDF w systemie Windows} \\
-\textbf{Opis:} Wykorzystanie asynchronicznego API biblioteki Playwright (\texttt{async\_playwright}) bezpośrednio wewnątrz endpointów FastAPI w środowisku Windows prowadziło do błędu serwera (\textit{Internal Server Error} / \texttt{NotImplementedError}) wynikającego z ograniczeń domyślnej pętli zdarzeń przy uruchamianiu podprocesów przeglądarki Chromium. \\
-\textbf{Rozwiązanie:} Wydzielono logikę renderowania PDF do synchronicznej funkcji \texttt{render\_pdf\_sync} opartej na \texttt{sync\_playwright} i uruchomiono ją w osobnej puli wątków za pomocą \texttt{starlette.concurrency.run\_in\_threadpool}.
+\item \textbf{Brak samodzielnego zamykania maszyny wirtualnej przez sygnał ACPI (\texttt{shutdown\_vm})}\\
+\textbf{Opis:} Maszyna wirtualna nie zamykała się samodzielnie w wyznaczonym czasie po wywołaniu miękkiego zamknięcia ACPI (\texttt{shutdown\_vm()}), co blokowało kolejne przywracanie snapshotu \texttt{CzystyStan\_Sysmon} wymagające stanu \texttt{poweroff}.\\
+\textbf{Rozwiązanie:} Zastosowano twarde wyłączanie maszyny poleceniem \texttt{VBoxManage controlvm ... poweroff} (funkcja \texttt{poweroff\_vm()} w \texttt{virtualbox.py}), używane w \texttt{test\_sandbox.py}, przed przywróceniem migawki oraz w bloku \texttt{finally} w \texttt{app.py}.
 
-\item \textbf{Synchronizacja usług Guest Additions oraz struktury katalogów w maszynie wirtualnej} \\
-\textbf{Opis:} Podczas testów analizy dynamicznej polecenie \texttt{VBoxManage guestcontrol copyto} zwracało błędy wynikające ze zbyt wczesnego wywołania przed pełnym uruchomieniem usług \textit{VirtualBox Guest Additions} lub braku katalogu docelowego \texttt{C:\textbackslash Temp\textbackslash} na snapshocie bazowym. \\
-\textbf{Rozwiązanie:} Zaimplementowano funkcję aktywnego oczekiwania \texttt{wait\_for\_guest\_additions()}, która cyklicznie weryfikuje gotowość powłoki \texttt{cmd.exe} w systemie gościa przed rozpoczęciem kopiowania próbki, oraz przygotowano odpowiednio skonfigurowany snapshot \texttt{CzystyStan\_Sysmon}.
+\item \textbf{Błąd uruchamiania lub przywracania snapshotu przy stanie \texttt{saved} lub \texttt{running}}\\
+\textbf{Opis:} Przerwana sesja lub pozostawienie maszyny w stanie wstrzymanym (\texttt{saved}) powodowało błędy przy próbie ponownego uruchomienia lub odtworzenia snapshotu.\\
+\textbf{Rozwiązanie:} Przed przywróceniem snapshotu \texttt{CzystyStan\_Sysmon} sprawdzany jest bieżący stan VM -- jeśli \texttt{get\_vm\_state() != "poweroff"}, wywoływane jest \texttt{poweroff\_vm()}, a porządkowanie stanu VM umieszczono również w bloku \texttt{finally}.
+
+\item \textbf{Synchronizacja usług \textit{Guest Additions} oraz katalogu \texttt{C:\textbackslash Temp} w maszynie wirtualnej}\\
+\textbf{Opis:} Wywołanie \texttt{VBoxManage guestcontrol copyto} zbyt wcześnie po starcie VM lub na snapshocie bez katalogu \texttt{C:\textbackslash Temp} kończyło się błędem kopiowania.\\
+\textbf{Rozwiązanie:} Dodano funkcję \texttt{wait\_for\_guest\_additions()} oczekującą na gotowość \texttt{cmd.exe} w systemie gościa przed kopiowaniem próbki oraz przygotowano snapshot \texttt{CzystyStan\_Sysmon} z właściwą strukturą katalogów.
+
+\item \textbf{Błędy kopiowania pliku do katalogu \texttt{C:\textbackslash Temp} (\texttt{VBOX\_E\_IPRT\_ERROR})}\\
+\textbf{Opis:} Podczas kopiowania próbki przez \texttt{guestcontrol copyto} pojawiały się błędy \texttt{VBOX\_E\_IPRT\_ERROR} wynikające z podania samego katalogu \texttt{C:\textbackslash Temp} lub braku docelowej ścieżki pliku w systemie gościa.\\
+\textbf{Rozwiązanie:} W funkcji \texttt{copy\_file\_to\_guest()} ujednolicono budowanie pełnej ścieżki pliku docelowego (\texttt{C:\textbackslash Temp\textbackslash<uuid>.exe}) po uprzednim sprawdzeniu gotowości \textit{Guest Additions}.
+
+\item \textbf{Fałszywe alarmy (\textit{False Positives}) dla legalnych, podpisanych plików binarnych}\\
+\textbf{Opis:} Podpisane narzędzia systemowe (np. z pakietu Sysinternals) otrzymywały zawyżoną ocenę \textit{Wysokie} ($9\text{--}10$~pkt), ponieważ wyrażenia regularne wychwytywały adresy serwerów CRL/OCSP, schematy XML certyfikatów oraz identyfikatory OID (np. \texttt{1.3.6.1}, \texttt{2.16.840.1}, \texttt{4.1.311.10}) jako adresy IPv4.\\
+\textbf{Rozwiązanie:} W funkcji \texttt{extract\_iocs\_from\_binary()} dodano filtr domen zaufanych/infrastrukturalnych (\texttt{benign\_url\_domains}), zaostrzono walidację adresów IPv4 (z pominięciem zakresów technicznych i OID) oraz wprowadzono odjęcie $3$~punktów za obecność wpisu \textit{Authenticode} (z ograniczeniem wyniku do $\ge 0$).
+
+\item \textbf{Pliki o niestandardowej lub niepełnej strukturze nagłówka PE}\\
+\textbf{Opis:} Pliki o nietypowym lub uszkodzonym nagłówku PE mogły wywoływać wyjątki biblioteki \texttt{pefile} i przerywać cały przebieg analizy.\\
+\textbf{Rozwiązanie:} Parsowanie nagłówka PE, sekcji oraz importów ujęto w blok \texttt{try ... except}, rejestrując komunikat ostrzegawczy kategorii \texttt{Zasoby} i pozwalając na wykonanie pozostałych etapów analizy.
+
+\item \textbf{Awarie lub ostrzeżenia środowiska wirtualnego przerywające analizę}\\
+\textbf{Opis:} Błędy \texttt{VBoxManage}, problemy z \textit{Guest Additions} czy brak pliku logów Sysmon mogły przerywać endpoint \texttt{/api/analyze} i pozostawiać włączoną maszynę wirtualną lub pliki tymczasowe.\\
+\textbf{Rozwiązanie:} Etap dynamiczny zamknięto w bloku \texttt{try ... except ... finally}, zapisując ostrzeżenia VM jako zdarzenia kategorii \texttt{Zasoby}, kończąc sesję podsumowaniem czasu i punktów ryzyka oraz porządkując zasoby w \texttt{finally}.
+
+\item \textbf{Brak bezpośredniego eksportu raportów do PDF na wczesnym etapie prac}\\
+\textbf{Opis:} Raport opierał się początkowo na szablonie HTML z przyciskami \texttt{window.print()} (\texttt{report\_template.html}), co wymagało ręcznego zapisywania pliku z okna przeglądarki i utrudniało pobieranie.\\
+\textbf{Rozwiązanie:} Dodano serwerowe renderowanie szablonu \texttt{report\_template.html} do pliku PDF w formacie A4 przez \texttt{Playwright} w endpoincie \texttt{GET /api/report/\{analysis\_id\}} (\texttt{raport\_<nazwa>\_<id>.pdf}).
+
+\item \textbf{Konflikt pętli zdarzeń \texttt{asyncio} podczas generowania PDF w systemie Windows}\\
+\textbf{Opis:} Wywołanie \texttt{async\_playwright} bezpośrednio wewnątrz endpointów FastAPI na Windows kończyło się błędem serwera (\textit{Internal Server Error} / \texttt{NotImplementedError}) z powodu ograniczeń pętli zdarzeń dla podprocesów przeglądarki.\\
+\textbf{Rozwiązanie:} Utworzono synchroniczną funkcję \texttt{render\_pdf\_sync} z \texttt{sync\_playwright} i wywołano ją w puli wątków za pomocą \texttt{starlette.concurrency.run\_in\_threadpool}.
+
+\item \textbf{Niespójna struktura logów Sysmon oraz ryzyko błędu odczytu \texttt{history.json}}\\
+\textbf{Opis:} Logi Sysmon mogły zawierać dane pod kluczem \texttt{Data} lub \texttt{EventData} (albo pojedynczy słownik zamiast listy), a plik \texttt{history.json} mógł być nieobecny, pusty lub uszkodzony.\\
+\textbf{Rozwiązanie:} Znormalizowano parsowanie logów Sysmon w \texttt{app.py} oraz zabezpieczono funkcję \texttt{load\_history()} obsługą wyjątków zwracającą pustą listę przy błędzie odczytu lub dekodowania JSON.
 \end{enumerate}
 
 \section{Bezpieczeństwo, walidacja i architektura proaktywna}
@@ -243,8 +298,10 @@ Opis mechanizmów chroniących aplikację i serwer przed niepożądanym zachowan
 \item \textbf{Ograniczenie dostępu do zasobów hosta:} Odpowiednia konfiguracja maszyny wirtualnej, obejmująca ograniczenie dostępu do sieci, schowka współdzielonego oraz folderów współdzielonych, w celu zmniejszenia ryzyka niepożądanego oddziaływania badanej próbki na system hosta.
 \item \textbf{Bezpieczne generowanie szablonu raportu:} Zastosowanie funkcji \texttt{html.escape} przy wstawianiu danych z analizy do szablonu HTML przed konwersją do PDF, co ogranicza ryzyko wstrzyknięcia kodu znacznikowego przez nazwy plików lub komunikaty zdarzeń.
 \item \textbf{Porządkowanie zasobów w bloku \texttt{finally}:} Zapewnienie twardego wyłączenia maszyny wirtualnej (\texttt{poweroff\_vm()}) oraz usunięcia tymczasowych katalogów Sysmon na hoście niezależnie od tego, czy analiza zakończyła się powodzeniem, czy zgłosiła błąd.
+\item \textbf{Generowanie raportów PDF po stronie serwera i w przeglądarce:} Endpoint \\ \texttt{/api/report/\{analysis\_id\}} wypełnia szablon \texttt{report\_template.html} ucieczkowanymi danymi (\texttt{html.escape}) i renderuje dokument A4 w \texttt{Playwright} (\texttt{render\_pdf\_sync} uruchamiane w \\ \texttt{run\_in\_threadpool}), zwracając plik \texttt{raport\_<nazwa>\_<id>.pdf}. Szablon HTML zawiera ponadto przyciski wywołujące \texttt{window.print()} (ukrywane podczas wydruku regułą \texttt{@media print}).
 \end{itemize}
 
+\newpage
 \section{Plan realizacji}
 \label{sec:plan}
 Harmonogram prac nad projektem obejmuje następujące etapy:
@@ -269,13 +326,45 @@ Aby uruchomić aplikację wraz z pełnym modułem analizy statycznej, piaskownic
 
 \section{Scenariusze testowe}
 \label{sec:scenariusze}
-Działanie aplikacji weryfikowano w przykładowych scenariuszach obejmujących trzy poziomy klasyfikacji ryzyka w silniku oceny zagrożenia:
+Działanie aplikacji weryfikowano w scenariuszach obejmujących trzy poziomy klasyfikacji funkcji \\ \texttt{calculate\_risk\_level(score)} w module \texttt{app.py}, a także testy integracyjne komunikacji z maszyną wirtualną (\texttt{test\_sandbox.py}), walidacji wejścia oraz generowania raportów PDF:
 \begin{enumerate}
-\item \textbf{Scenariusz 1 -- Ryzyko niskie ($0\text{--}2$ pkt):} Próbką testową jest prosty, podpisany lub standardowy program narzędziowy o prawidłowym nagłówku PE, niskiej entropii sekcji oraz braku podejrzanych importów API i anomalnych zachowań w piaskownicy. W trakcie analizy odnotowywane są podstawowe zdarzenia uruchomienia/zakończenia procesu bez wskaźników iniekcji, dostępu do \texttt{lsass.exe} czy modyfikacji autostartu, co skutkuje niskim wynikiem punktowym i etykietą \textit{Niskie}.
-\item \textbf{Scenariusz 2 -- Ryzyko średnie ($3\text{--}5$ pkt):} Próbką testową jest program wykazujący wybrane pojedyncze anomalie statyczne lub behawioralne, na przykład sekcję o podwyższonej entropii, import wybranych funkcji API lub wywołanie narzędzia systemowego (\texttt{cmd} lub \texttt{powershell}) bądź zapytania DNS w trakcie okna obserwacji w maszynie 
-wirtualnej. Łączna liczba punktów mieści się w przedziale $3\text{--}5$ pkt, co klasyfikuje próbkę jako \textit{Średnie}.
-\item \textbf{Scenariusz 3 -- Ryzyko wysokie ($\ge 6$ pkt):} Próbką testową jest program symulujący lub zawierający szereg wskaźników wysokiego ryzyka, takich jak podejrzane ciągi w treści binarnej, niepodpisany nagłówek PE z anomalią strukturalną oraz aktywności dynamiczne zarejestrowane przez Sysmon (np. zdalne utworzenie wątku, dostęp do procesu \texttt{lsass.exe}, modyfikacja kluczy rejestru autostartu lub utworzenie nowych plików wykonywalnych). Sumaryczny wynik osiąga co najmniej $6$ pkt i skutkuje oceną \textit{Wysokie}.
+\item \textbf{Scenariusz 1 -- Ryzyko niskie ($0\text{--}3$ pkt):} Próbką testową jest program (np. podpisane narzędzie administracyjne o niskiej entropii sekcji i braku groźnych zachowań dynamicznych), dla którego łączny wynik punktowy nie przekracza $3$ punktów (np. po odjęciu punktów za wpis \textit{Authenticode} lub przy braku zdarzeń wysokiego ryzyka w Sysmon). Aplikacja przypisuje etykietę \textit{Niskie}.
+\item \textbf{Scenariusz 2 -- Ryzyko średnie ($4\text{--}6$ pkt):} Próbką testową jest plik generujący umiarkowaną liczbę sygnałów statycznych lub behawioralnych (np. wywołanie narzędzia LOLBin w Event ID 1, modyfikacja rejestru w Event ID 12--14, zapytania DNS w Event ID 22 lub połączenie kilku wskaźników statycznych), dające łącznie od $4$ do $6$ punktów i etykietę \textit{Średnie}.
+\item \textbf{Scenariusz 3 -- Ryzyko wysokie ($\ge 7$ pkt):} Próbką testową jest plik wywołujący wskaźniki krytyczne lub kumulację wielu reguł (np. wstrzyknięcie wątku -- Event ID 8 za $+4$ pkt, dostęp do \texttt{lsass.exe} -- Event ID 10 za $+5$ pkt, bądź kombinacja kilku anomalii statycznych i zdarzeń Sysmon), osiągający co najmniej $7$ punktów i klasyfikowany jako \textit{Wysokie}.
+\item \textbf{Scenariusz 4 -- Walidacja plików wejściowych i odporność na błędy piaskownicy VM:} Weryfikacja odrzucania plików bez rozszerzenia \texttt{.exe}, plików pustych lub przekraczających $150\text{ MB}$ (odpowiedź HTTP \texttt{400} bez blokowania interfejsu), a także zachowania analizatora w przypadku ostrzeżeń środowiska wirtualnego (np. problemy z \textit{Guest Additions} lub brak pliku logów Sysmon) -- zdarzenia o kategorii \texttt{Zasoby} rejestrują komunikat ostrzegawczy, a sesja kończy się podsumowaniem czasu i punktów ryzyka.
+\item \textbf{Scenariusz 5 -- Historia analiz (\texttt{history.json}) oraz eksport raportu PDF:} Sprawdzenie zapisu zakończonej analizy w historii (z ograniczeniem do $50$ najnowszych wpisów), odczytu listy przez \texttt{GET /api/history}, czyszczenia przez \texttt{DELETE /api/history} oraz pobrania wygenerowanego w \texttt{Playwright} dokumentu \texttt{raport\_<nazwa>\_<id>.pdf} z endpointu \texttt{GET /api/report/\{id\}}.
 \end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{1.35}
+\setlength{\tabcolsep}{7pt}
+\begin{tabularx}{\textwidth}{L{3.1cm} Y Y}
+\toprule
+\textbf{Scenariusz} & \textbf{Warunki / przykładowa próbka} & \textbf{Oczekiwany rezultat} \\
+\midrule
+\textbf{Niskie}\newline ($0\text{--}3$ pkt) &
+Podpisany plik PE bez groźnych zdarzeń Sysmon (np.~\texttt{procexp.exe}, $3$~pkt). &
+Poziom \textit{Niskie}, komplet zdarzeń statycznych oraz podsumowanie czasu i punktów sesji. \\
+\addlinespace[4pt]
+\textbf{Średnie}\newline ($4\text{--}6$ pkt) &
+Wybrane wskaźniki statyczne lub behawioralne (np.~\texttt{Autoruns64.exe}, $4$~pkt; LOLBin, rejestr, DNS). &
+Poziom \textit{Średnie}, zdarzenia pogrupowane i sklasyfikowane w odpowiednich kategoriach. \\
+\addlinespace[4pt]
+\textbf{Wysokie}\newline ($\ge 7$ pkt) &
+Iniekcja wątku (Event~ID~8), dostęp do \texttt{lsass.exe} (Event~ID~10) lub kumulacja kilku reguł. &
+Poziom \textit{Wysokie}, wyraźne alerty behawioralne w tabeli zdarzeń oraz w raporcie PDF. \\
+\addlinespace[4pt]
+\textbf{Walidacja / awaria VM} &
+Plik nie \texttt{.exe} lub $>150\text{ MB}$; błąd \textit{Guest Additions} albo brak pliku logów Sysmon. &
+Kod HTTP \texttt{400} przy błędnym pliku lub ostrzeżenie (\texttt{Zasoby}) bez zawieszenia aplikacji. \\
+\bottomrule
+\end{tabularx}
+\caption{Podsumowanie scenariuszy weryfikacyjnych aplikacji}
+\end{table}
+
+\paragraph{Weryfikacja na rzeczywistych plikach binarnych:}
+Poprawność działania silnika hybrydowego oraz kalibrację wag przetestowano m.in. na podpisanych narzędziach administracyjnych z pakietu Microsoft Sysinternals (\texttt{procexp.exe}, \texttt{procexp64.exe}, \texttt{autorunsc.exe}, \texttt{Autoruns.exe}). Po wdrożeniu filtrowania fałszywych wskaźników IOC oraz redukcji punktów za podpis \textit{Authenticode} narzędzia te uzyskiwały wynik $3\text{--}4$ pkt (poziom \textit{Niskie} lub dolna granica \textit{Średnie} ze względu na obecność ciągów odwołujących się do rejestru autostartu i API zarządzania pamięcią procesów).
 
 \section{Podział obowiązków w zespole}
 \label{sec:obowiazki}
