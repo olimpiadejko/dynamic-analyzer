@@ -113,7 +113,7 @@ def wait_for_guest_additions(timeout: int = 60) -> bool:
     )
 
 
-def copy_file_to_guest(host_path: str, guest_path: str = "C:\\Temp\\"):
+def copy_file_to_guest(host_path: str, guest_path: str = "C:\\Temp"):
     """Kopiuje badaną próbkę z hosta do maszyny wirtualnej."""
     source = Path(host_path)
 
@@ -121,15 +121,16 @@ def copy_file_to_guest(host_path: str, guest_path: str = "C:\\Temp\\"):
         raise FileNotFoundError(f"Nie znaleziono pliku: {host_path}")
 
     wait_for_guest_additions(timeout=60)
+    clean_guest_dir = guest_path.rstrip("\\/") or "C:\\Temp"
+    guest_target_file = f"{clean_guest_dir}\\{source.name}"
 
     run_vbox_command(
         "guestcontrol", VM_NAME, "copyto",
         "--username", GUEST_USER,
         "--password", GUEST_PASS,
-        "--target-directory", guest_path,
         str(source.resolve()),
+        guest_target_file,
     )
-
 
 def run_sample_in_guest(guest_exe_path: str):
     """Uruchamia badaną próbkę wewnątrz VM."""

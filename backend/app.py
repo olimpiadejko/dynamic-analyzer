@@ -165,7 +165,7 @@ def extract_iocs_from_binary(data: bytes) -> dict:
 def calculate_risk_level(score: int) -> str:
     if score >= 7:
         return "Wysokie"
-    elif score >= 3:
+    elif score > 3:
         return "Średnie"
     return "Niskie"
 

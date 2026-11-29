@@ -1,5 +1,631 @@
 [
   {
+    "id": "e2ced27a",
+    "filename": "procexp.exe",
+    "timestamp": "2026-11-29 19:24:00",
+    "size_mb": 4.61,
+    "risk_level": "Niskie",
+    "events": [
+      {
+        "time": "19:21:04",
+        "message": "Wgrano plik (procexp.exe). SHA-256: d6112a1ff7caccbaf3dd06af6db72355f007c114f5a09fe96f83eb4105cc9b61",
+        "type": "Plik"
+      },
+      {
+        "time": "19:21:04",
+        "message": "MD5: 965b5f0b95e6b44fea42a84c3a08af53",
+        "type": "Plik"
+      },
+      {
+        "time": "19:21:04",
+        "message": "Wykryte adresy URL w pliku (1): https://www.sysinternals.com",
+        "type": "Sieć"
+      },
+      {
+        "time": "19:21:04",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "19:21:04",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "19:21:04",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 6",
+        "type": "Proces"
+      },
+      {
+        "time": "19:21:04",
+        "message": "Wykryte podejrzane funkcje API (6): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA",
+        "type": "Proces"
+      },
+      {
+        "time": "19:21:04",
+        "message": "Liczba wykrytych importów łącznie: 683",
+        "type": "Plik"
+      },
+      {
+        "time": "19:21:05",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "19:22:55",
+        "message": "Uruchamianie próbki procexp.exe w izolowanej piaskownicy (czas obserwacji: 10s)...",
+        "type": "Proces"
+      },
+      {
+        "time": "19:23:56",
+        "message": "Analiza dynamiczna zakończona. Śledzone procesy w drzewie: 1.",
+        "type": "Proces"
+      },
+      {
+        "time": "19:24:00",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 176.4s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "442a200f",
+    "filename": "autorunsc.exe",
+    "timestamp": "2026-11-29 19:20:01",
+    "size_mb": 1.26,
+    "risk_level": "Niskie",
+    "events": [
+      {
+        "time": "19:17:02",
+        "message": "Wgrano plik (autorunsc.exe). SHA-256: a2394a11272ae38e7fb6ea862e783daa6d704a3d9c73a51dfe978b7692df6b1f",
+        "type": "Plik"
+      },
+      {
+        "time": "19:17:02",
+        "message": "MD5: 3fae7e14f8956b19283140c69499eb47",
+        "type": "Plik"
+      },
+      {
+        "time": "19:17:02",
+        "message": "Wykryte adresy URL w pliku (2): https://www.sysinternals.com, https://www.virustotal.com/about/terms-of-service",
+        "type": "Sieć"
+      },
+      {
+        "time": "19:17:02",
+        "message": "Wykryte adresy IP w pliku (3): 5.2.3.5, 5.5.7.3, 5.5.8.2",
+        "type": "Sieć"
+      },
+      {
+        "time": "19:17:02",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "19:17:02",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "19:17:02",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 5",
+        "type": "Proces"
+      },
+      {
+        "time": "19:17:02",
+        "message": "Wykryte podejrzane funkcje API (3): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: GetProcAddress, KERNEL32.dll: LoadLibraryW",
+        "type": "Proces"
+      },
+      {
+        "time": "19:17:02",
+        "message": "Liczba wykrytych importów łącznie: 222",
+        "type": "Plik"
+      },
+      {
+        "time": "19:17:02",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "19:18:20",
+        "message": "Uruchamianie próbki autorunsc.exe w izolowanej piaskownicy (czas obserwacji: 10s)...",
+        "type": "Proces"
+      },
+      {
+        "time": "19:19:46",
+        "message": "Ostrzeżenie piaskownicy VM: Przekroczono czas oczekiwania na VirtualBox.",
+        "type": "Zasoby"
+      },
+      {
+        "time": "19:20:01",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 179.7s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "b9fa7f47",
+    "filename": "autorunsc.exe",
+    "timestamp": "2026-11-29 19:12:42",
+    "size_mb": 1.26,
+    "risk_level": "Średnie",
+    "events": [
+      {
+        "time": "19:11:15",
+        "message": "Wgrano plik (autorunsc.exe). SHA-256: a2394a11272ae38e7fb6ea862e783daa6d704a3d9c73a51dfe978b7692df6b1f",
+        "type": "Plik"
+      },
+      {
+        "time": "19:11:15",
+        "message": "MD5: 3fae7e14f8956b19283140c69499eb47",
+        "type": "Plik"
+      },
+      {
+        "time": "19:11:15",
+        "message": "Wykryte adresy URL w pliku (2): https://www.sysinternals.com, https://www.virustotal.com/about/terms-of-service",
+        "type": "Sieć"
+      },
+      {
+        "time": "19:11:15",
+        "message": "Wykryte adresy IP w pliku (3): 5.2.3.5, 5.5.7.3, 5.5.8.2",
+        "type": "Sieć"
+      },
+      {
+        "time": "19:11:15",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "19:11:15",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "19:11:15",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 5",
+        "type": "Proces"
+      },
+      {
+        "time": "19:11:15",
+        "message": "Wykryte podejrzane funkcje API (3): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: GetProcAddress, KERNEL32.dll: LoadLibraryW",
+        "type": "Proces"
+      },
+      {
+        "time": "19:11:15",
+        "message": "Liczba wykrytych importów łącznie: 222",
+        "type": "Plik"
+      },
+      {
+        "time": "19:11:16",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "19:12:34",
+        "message": "Ostrzeżenie piaskownicy VM: Usługi Guest Additions w VM nie uruchomiły się w wyznaczonym czasie.",
+        "type": "Zasoby"
+      },
+      {
+        "time": "19:12:42",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 87.0s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "b0814269",
+    "filename": "Autoruns64a.exe",
+    "timestamp": "2026-11-29 19:10:48",
+    "size_mb": 1.98,
+    "risk_level": "Średnie",
+    "events": [
+      {
+        "time": "19:09:21",
+        "message": "Wgrano plik (Autoruns64a.exe). SHA-256: 0140f164976d62dbc115865ba0fb3f404fdd752c2e0f6b589e87a8d74ca7bd6f",
+        "type": "Plik"
+      },
+      {
+        "time": "19:09:21",
+        "message": "MD5: 3d6f7971e7a56c2631f1fc5cbb8f4561",
+        "type": "Plik"
+      },
+      {
+        "time": "19:09:21",
+        "message": "Wykryte adresy URL w pliku (1): https://www.sysinternals.com",
+        "type": "Sieć"
+      },
+      {
+        "time": "19:09:21",
+        "message": "Wykryte adresy IP w pliku (3): 5.2.3.5, 5.5.7.3, 5.5.8.2",
+        "type": "Sieć"
+      },
+      {
+        "time": "19:09:21",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "19:09:21",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "19:09:21",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 6",
+        "type": "Proces"
+      },
+      {
+        "time": "19:09:21",
+        "message": "Wykryte podejrzane funkcje API (6): KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW",
+        "type": "Proces"
+      },
+      {
+        "time": "19:09:21",
+        "message": "Liczba wykrytych importów łącznie: 482",
+        "type": "Plik"
+      },
+      {
+        "time": "19:09:22",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "19:10:39",
+        "message": "Ostrzeżenie piaskownicy VM: Usługi Guest Additions w VM nie uruchomiły się w wyznaczonym czasie.",
+        "type": "Zasoby"
+      },
+      {
+        "time": "19:10:48",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 86.1s | Punkty ryzyka: 4",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "32aed163",
+    "filename": "Autoruns64.exe",
+    "timestamp": "2026-11-29 19:08:50",
+    "size_mb": 1.84,
+    "risk_level": "Średnie",
+    "events": [
+      {
+        "time": "19:06:43",
+        "message": "Wgrano plik (Autoruns64.exe). SHA-256: d8deb836731fdf760898b377347ca4ff57e750c09f07e2cbaab43b0060a89dce",
+        "type": "Plik"
+      },
+      {
+        "time": "19:06:43",
+        "message": "MD5: 9226dd1344c4082c07fc69a36f57fb43",
+        "type": "Plik"
+      },
+      {
+        "time": "19:06:43",
+        "message": "Wykryte adresy URL w pliku (1): https://www.sysinternals.com",
+        "type": "Sieć"
+      },
+      {
+        "time": "19:06:43",
+        "message": "Wykryte adresy IP w pliku (3): 5.2.3.5, 5.5.7.3, 5.5.8.2",
+        "type": "Sieć"
+      },
+      {
+        "time": "19:06:43",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "19:06:43",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "19:06:43",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 6",
+        "type": "Proces"
+      },
+      {
+        "time": "19:06:43",
+        "message": "Wykryte podejrzane funkcje API (6): KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW",
+        "type": "Proces"
+      },
+      {
+        "time": "19:06:43",
+        "message": "Liczba wykrytych importów łącznie: 489",
+        "type": "Plik"
+      },
+      {
+        "time": "19:06:44",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "19:07:37",
+        "message": "Uruchamianie próbki Autoruns64.exe w izolowanej piaskownicy (czas obserwacji: 10s)...",
+        "type": "Proces"
+      },
+      {
+        "time": "19:08:45",
+        "message": "Analiza dynamiczna zakończona. Śledzone procesy w drzewie: 1.",
+        "type": "Proces"
+      },
+      {
+        "time": "19:08:50",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 127.2s | Punkty ryzyka: 4",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "516e6314",
+    "filename": "Autoruns.exe",
+    "timestamp": "2026-11-29 19:06:07",
+    "size_mb": 1.73,
+    "risk_level": "Średnie",
+    "events": [
+      {
+        "time": "19:04:27",
+        "message": "Wgrano plik (Autoruns.exe). SHA-256: 38519c3ae945f678261327d05efe8fb0be44afb91236bd71199e20e1151ff157",
+        "type": "Plik"
+      },
+      {
+        "time": "19:04:27",
+        "message": "MD5: 71f811047b7a455117a8fdd0e136ccfc",
+        "type": "Plik"
+      },
+      {
+        "time": "19:04:27",
+        "message": "Wykryte adresy URL w pliku (1): https://www.sysinternals.com",
+        "type": "Sieć"
+      },
+      {
+        "time": "19:04:27",
+        "message": "Wykryte adresy IP w pliku (3): 5.2.3.5, 5.5.7.3, 5.5.8.2",
+        "type": "Sieć"
+      },
+      {
+        "time": "19:04:27",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "19:04:27",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "19:04:27",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 5",
+        "type": "Proces"
+      },
+      {
+        "time": "19:04:27",
+        "message": "Wykryte podejrzane funkcje API (6): KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW",
+        "type": "Proces"
+      },
+      {
+        "time": "19:04:27",
+        "message": "Liczba wykrytych importów łącznie: 479",
+        "type": "Plik"
+      },
+      {
+        "time": "19:04:27",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "19:05:26",
+        "message": "Uruchamianie próbki Autoruns.exe w izolowanej piaskownicy (czas obserwacji: 10s)...",
+        "type": "Proces"
+      },
+      {
+        "time": "19:06:04",
+        "message": "Analiza dynamiczna zakończona. Śledzone procesy w drzewie: 1.",
+        "type": "Proces"
+      },
+      {
+        "time": "19:06:07",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 100.9s | Punkty ryzyka: 4",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "bfe713f1",
+    "filename": "procexp.exe",
+    "timestamp": "2026-11-29 19:02:43",
+    "size_mb": 4.61,
+    "risk_level": "Średnie",
+    "events": [
+      {
+        "time": "19:01:12",
+        "message": "Wgrano plik (procexp.exe). SHA-256: d6112a1ff7caccbaf3dd06af6db72355f007c114f5a09fe96f83eb4105cc9b61",
+        "type": "Plik"
+      },
+      {
+        "time": "19:01:12",
+        "message": "MD5: 965b5f0b95e6b44fea42a84c3a08af53",
+        "type": "Plik"
+      },
+      {
+        "time": "19:01:12",
+        "message": "Wykryte adresy URL w pliku (1): https://www.sysinternals.com",
+        "type": "Sieć"
+      },
+      {
+        "time": "19:01:12",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "19:01:12",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "19:01:12",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 6",
+        "type": "Proces"
+      },
+      {
+        "time": "19:01:12",
+        "message": "Wykryte podejrzane funkcje API (6): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA",
+        "type": "Proces"
+      },
+      {
+        "time": "19:01:12",
+        "message": "Liczba wykrytych importów łącznie: 683",
+        "type": "Plik"
+      },
+      {
+        "time": "19:01:14",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "19:02:06",
+        "message": "Uruchamianie próbki procexp.exe w izolowanej piaskownicy (czas obserwacji: 10s)...",
+        "type": "Proces"
+      },
+      {
+        "time": "19:02:38",
+        "message": "Analiza dynamiczna zakończona. Śledzone procesy w drzewie: 1.",
+        "type": "Proces"
+      },
+      {
+        "time": "19:02:43",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 90.5s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "96e45a52",
+    "filename": "procexp64a.exe",
+    "timestamp": "2026-11-29 18:59:32",
+    "size_mb": 2.49,
+    "risk_level": "Średnie",
+    "events": [
+      {
+        "time": "18:58:42",
+        "message": "Wgrano plik (procexp64a.exe). SHA-256: 4b6e981bfce35ba59f7b06458915c407c750535435bd3a03493a7e56376a2de1",
+        "type": "Plik"
+      },
+      {
+        "time": "18:58:42",
+        "message": "MD5: 3945f62e9d57a8b0dd40edf4e5f4cb9b",
+        "type": "Plik"
+      },
+      {
+        "time": "18:58:42",
+        "message": "Wykryte adresy URL w pliku (1): https://www.sysinternals.com",
+        "type": "Sieć"
+      },
+      {
+        "time": "18:58:42",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "18:58:42",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "18:58:42",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 7",
+        "type": "Proces"
+      },
+      {
+        "time": "18:58:42",
+        "message": "Wykryte podejrzane funkcje API (6): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA",
+        "type": "Proces"
+      },
+      {
+        "time": "18:58:42",
+        "message": "Liczba wykrytych importów łącznie: 687",
+        "type": "Plik"
+      },
+      {
+        "time": "18:58:43",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "18:59:29",
+        "message": "Ostrzeżenie piaskownicy VM: VBoxManage.exe: error: File copy failed\nVBoxManage.exe: error: Destination \"C:\\Temp\" on the guest already exists and is a directory\nVBoxManage.exe: error: Details: code VBOX_E_IPRT_ERROR (0x80bb0005), component GuestSessionWrap, interface IGuestSession\nVBoxManage.exe: error: Context: \"enum RTEXITCODE __cdecl gctlHandleCopy(struct GCTLCMDCTX *,int,char **,bool)\" at line 1838 of file VBoxManageGuestCtrl.cpp\nVBoxManage.exe: error: Destination \"C:\\Temp\" on the guest already exists and is a directory.",
+        "type": "Zasoby"
+      },
+      {
+        "time": "18:59:32",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 49.8s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "1a9fe78e",
+    "filename": "procexp.exe",
+    "timestamp": "2026-11-29 18:53:38",
+    "size_mb": 4.61,
+    "risk_level": "Średnie",
+    "events": [
+      {
+        "time": "18:53:36",
+        "message": "Wgrano plik (procexp.exe). SHA-256: d6112a1ff7caccbaf3dd06af6db72355f007c114f5a09fe96f83eb4105cc9b61",
+        "type": "Plik"
+      },
+      {
+        "time": "18:53:36",
+        "message": "MD5: 965b5f0b95e6b44fea42a84c3a08af53",
+        "type": "Plik"
+      },
+      {
+        "time": "18:53:36",
+        "message": "Wykryte adresy URL w pliku (1): https://www.sysinternals.com",
+        "type": "Sieć"
+      },
+      {
+        "time": "18:53:36",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "18:53:36",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "18:53:36",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 6",
+        "type": "Proces"
+      },
+      {
+        "time": "18:53:36",
+        "message": "Wykryte podejrzane funkcje API (6): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA",
+        "type": "Proces"
+      },
+      {
+        "time": "18:53:36",
+        "message": "Liczba wykrytych importów łącznie: 683",
+        "type": "Plik"
+      },
+      {
+        "time": "18:53:37",
+        "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "18:53:37",
+        "message": "Ostrzeżenie piaskownicy VM: Nie można uruchomić VM. Aktualny stan: saved",
+        "type": "Zasoby"
+      },
+      {
+        "time": "18:53:38",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 1.9s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
     "id": "76d9ec06",
     "filename": "procexp64a.exe",
     "timestamp": "2026-11-29 18:17:09",
