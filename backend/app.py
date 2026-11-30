@@ -196,6 +196,7 @@ async def analyze_file(
         events = []
         current_time = datetime.now().strftime("%H:%M:%S")
         risk_score = 0
+        dynamic_analysis_status = "failed"
 
         # 1. Hashowanie
         md5_hash = hashlib.md5(content).hexdigest()
@@ -374,6 +375,18 @@ async def analyze_file(
             expected_json_path = os.path.join(temp_sysmon_dir, "latest.json")
             downloaded_json_path = export_and_fetch_sysmon_json(expected_json_path)
 
+            if not downloaded_json_path or not os.path.isfile(downloaded_json_path):
+                raise RuntimeError("Nie udało się pobrać pliku z logami Sysmon.")
+
+            with open(downloaded_json_path, "r", encoding="utf-8-sig") as jf:
+                sysmon_events = json.load(jf)
+
+            if isinstance(sysmon_events, dict):
+                sysmon_events = [sysmon_events]
+
+            if not isinstance(sysmon_events, list):
+                raise RuntimeError("Nieprawidłowy format logów Sysmon.")
+
             tracked_guids = set()
             if os.path.exists(downloaded_json_path):
                 with open(downloaded_json_path, "r", encoding="utf-8-sig") as jf:
@@ -495,6 +508,8 @@ async def analyze_file(
                             "type": "Plik"
                         })
 
+            dynamic_analysis_status = "completed"
+
             events.append({
                 "time": datetime.now().strftime("%H:%M:%S"),
                 "message": f"Analiza dynamiczna zakończona. Śledzone procesy w drzewie: {max(1, len(tracked_guids))}.",
@@ -502,6 +517,7 @@ async def analyze_file(
             })
 
         except Exception as box_err:
+            dynamic_analysis_status = "failed"
             events.append({
                 "time": datetime.now().strftime("%H:%M:%S"),
                 "message": f"Ostrzeżenie piaskownicy VM: {str(box_err)}",
@@ -544,8 +560,13 @@ async def analyze_file(
         save_history(ANALYSIS_HISTORY)
 
         return {
-            "status": "completed",
-            "message": "Analiza hybrydowa zakończona pomyślnie",
+            "status": "completed" if dynamic_analysis_status == "completed" else "partial",
+            "dynamic_analysis_status": dynamic_analysis_status,
+            "message": (
+                "Analiza hybrydowa zakończona pomyślnie"
+                if dynamic_analysis_status == "completed"
+                else "Analiza statyczna zakończona, ale analiza dynamiczna nie powiodła się"
+            ),
             "id": history_entry["id"],
             "risk_level": risk_level,
             "filename": file.filename,
