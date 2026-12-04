@@ -181,6 +181,76 @@ def export_and_fetch_sysmon_json(
 
     return str(destination.resolve())
 
+def start_procmon_analysis_in_guest(
+    guest_script_path: str = r"C:\SandboxTools\Start-ProcmonAnalysis.ps1",
+):
+    """Uruchamia skrypt Procmon w VM bez blokowania backendu na czas monitorowania."""
+
+    if not guest_script_path:
+        raise ValueError("Ścieżka do skryptu Procmon nie może być pusta.")
+
+    run_vbox_command(
+        "guestcontrol", VM_NAME, "start",
+        "--username", GUEST_USER,
+        "--password", GUEST_PASS,
+        "--exe", r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
+        "--",
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy", "Bypass",
+        "-File", guest_script_path,
+    )
+
+def fetch_procmon_csv(
+    host_dest_csv: str,
+    guest_output_dir: str = r"E:\AnalysisResults\Procmon",
+) -> str:
+    """Wyszukuje najnowszy plik CSV Procmon w VM i kopiuje go na hosta."""
+
+    destination = Path(host_dest_csv)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+
+    # 1. Wyszukanie najnowszego pliku CSV w maszynie wirtualnej
+    output = run_vbox_command(
+        "guestcontrol", VM_NAME, "run",
+        "--username", GUEST_USER,
+        "--password", GUEST_PASS,
+        "--exe", r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
+        "--",
+        "powershell.exe",
+        "-NoProfile",
+        "-Command",
+        (
+            f"Get-ChildItem -Path '{guest_output_dir}' -Filter 'analysis_*.csv' "
+            "| Sort-Object LastWriteTime -Descending "
+            "| Select-Object -First 1 -ExpandProperty FullName"
+        ),
+    )
+
+    guest_csv_path = output.strip().splitlines()[-1] if output.strip() else ""
+
+    if not guest_csv_path.lower().endswith(".csv"):
+        raise FileNotFoundError(
+            "Nie znaleziono pliku CSV Procmon w maszynie wirtualnej."
+        )
+
+    # 2. Skopiowanie CSV z VM na hosta
+    run_vbox_command(
+        "guestcontrol", VM_NAME, "copyfrom",
+        "--username", GUEST_USER,
+        "--password", GUEST_PASS,
+        guest_csv_path,
+        str(destination.resolve()),
+    )
+
+    # 3. Sprawdzenie pobranego pliku
+    if not destination.is_file() or destination.stat().st_size == 0:
+        raise FileNotFoundError(
+            f"Nie pobrano poprawnego pliku CSV Procmon: {destination}"
+        )
+
+    return str(destination.resolve())
+
 
 def get_vm_info() -> dict:
     """Pobiera informacje o maszynie wirtualnej."""

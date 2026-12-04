@@ -9,6 +9,7 @@ import time
 import uuid
 import math
 import json
+import csv
 import shutil
 import re
 from backend.sandbox.virtualbox import (
@@ -18,7 +19,9 @@ from backend.sandbox.virtualbox import (
     get_vm_state,
     copy_file_to_guest,
     run_sample_in_guest,
-    export_and_fetch_sysmon_json
+    export_and_fetch_sysmon_json,
+    start_procmon_analysis_in_guest,
+    fetch_procmon_csv
 )
 from starlette.concurrency import run_in_threadpool
 from playwright.sync_api import sync_playwright
@@ -161,6 +164,52 @@ def extract_iocs_from_binary(data: bytes) -> dict:
         "behaviors": found_behaviors
     }
 
+def parse_procmon_csv(csv_path: str) -> list:
+    """Odczytuje zdarzenia Procmon z pliku CSV."""
+
+    parsed_events = []
+
+    with open(csv_path, "r", encoding="utf-8-sig", newline="") as csv_file:
+        reader = csv.DictReader(csv_file)
+
+        for row in reader:
+            process_name = row.get("Process Name", "Nieznany proces")
+            operation = row.get("Operation", "Nieznana operacja")
+            path = row.get("Path", "")
+            result = row.get("Result", "")
+            detail = row.get("Detail", "")
+            event_time = row.get("Time of Day", datetime.now().strftime("%H:%M:%S"))
+
+            operation_lower = operation.lower()
+
+            if any(x in operation_lower for x in ("reg", "registry")):
+                event_type = "Zasoby"
+            elif any(x in operation_lower for x in ("tcp", "udp", "network")):
+                event_type = "Sieć"
+            elif any(x in operation_lower for x in ("process", "thread", "image")):
+                event_type = "Proces"
+            else:
+                event_type = "Plik"
+
+            message = (
+                f"[Procmon] {process_name} | {operation} | "
+                f"{path} | Wynik: {result}"
+            )
+
+            if detail:
+                message += f" | Szczegóły: {detail}"
+
+            parsed_events.append({
+                "time": event_time,
+                "message": message,
+                "type": event_type
+            })
+
+            # Ograniczenie liczby zdarzeń dodawanych do raportu
+            if len(parsed_events) >= 500:
+                break
+
+    return parsed_events
 
 def calculate_risk_level(score: int) -> str:
     if score >= 7:
@@ -181,6 +230,7 @@ async def analyze_file(
     safe_filename = f"{uuid.uuid4()}.exe"
     file_path = os.path.join(UPLOADS_DIR, safe_filename)
     temp_sysmon_dir = os.path.join(UPLOADS_DIR, f"sysmon_{uuid.uuid4()}")
+    temp_procmon_dir = os.path.join(UPLOADS_DIR, f"procmon_{uuid.uuid4()}")
 
     try:
         if not file.filename or not file.filename.lower().endswith(".exe"):
@@ -362,6 +412,14 @@ async def analyze_file(
             guest_exe = f"C:\\Temp\\{safe_filename}"
             copy_file_to_guest(file_path, "C:\\Temp\\")
 
+            # Uruchomienie monitorowania Procmon przed próbką
+            events.append({
+                "time": datetime.now().strftime("%H:%M:%S"),
+                "message": "Uruchamianie monitorowania Procmon...",
+                "type": "Proces"
+            })
+            start_procmon_analysis_in_guest()
+
             events.append({
                 "time": datetime.now().strftime("%H:%M:%S"),
                 "message": f"Uruchamianie próbki {file.filename} w izolowanej piaskownicy (czas obserwacji: {timeout}s)...",
@@ -369,8 +427,30 @@ async def analyze_file(
             })
             run_sample_in_guest(guest_exe)
 
-            time.sleep(max(1, min(timeout, 60)))
+            # Skrypt Procmon monitoruje przez 30 sekund, a następnie eksportuje CSV.
+            # Czekamy co najmniej 35 sekund, aby dać mu czas na eksport.
+            time.sleep(max(35, min(timeout, 60)))
 
+            # Pobranie wyników Procmon
+            os.makedirs(temp_procmon_dir, exist_ok=True)
+            expected_csv_path = os.path.join(temp_procmon_dir, "latest.csv")
+            downloaded_csv_path = fetch_procmon_csv(expected_csv_path)
+            procmon_events = parse_procmon_csv(downloaded_csv_path)
+            events.extend(procmon_events)
+
+            events.append({
+                "time": datetime.now().strftime("%H:%M:%S"),
+                "message": f"Procmon: odczytano {len(procmon_events)} zdarzeń z pliku CSV.",
+                "type": "Proces"
+            })
+
+            events.append({
+                "time": datetime.now().strftime("%H:%M:%S"),
+                "message": "Pobrano plik CSV z monitorowania Procmon.",
+                "type": "Proces"
+            })
+
+            # Eksport logów Sysmon
             os.makedirs(temp_sysmon_dir, exist_ok=True)
             expected_json_path = os.path.join(temp_sysmon_dir, "latest.json")
             downloaded_json_path = export_and_fetch_sysmon_json(expected_json_path)
@@ -532,6 +612,9 @@ async def analyze_file(
 
             if os.path.exists(temp_sysmon_dir):
                 shutil.rmtree(temp_sysmon_dir, ignore_errors=True)
+
+            if os.path.exists(temp_procmon_dir):
+                shutil.rmtree(temp_procmon_dir, ignore_errors=True)
 
         if autodelete.lower() == "true" and os.path.exists(file_path):
             try:
