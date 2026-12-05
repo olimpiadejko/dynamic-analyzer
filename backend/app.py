@@ -248,9 +248,26 @@ async def analyze_file(
         risk_score = 0
         dynamic_analysis_status = "failed"
 
+        static_analysis = {
+            "md5": "",
+            "sha256": "",
+            "pe_valid": False,
+            "sections_count": 0,
+            "timestamp": "Brak danych",
+            "authenticode": "Nieznany",
+            "high_entropy_sections": [],
+            "suspicious_imports": [],
+            "imports_count": 0,
+            "iocs_urls": [],
+            "iocs_ips": [],
+            "suspicious_behaviors": []
+        }
+
         # 1. Hashowanie
         md5_hash = hashlib.md5(content).hexdigest()
         sha256_hash = hashlib.sha256(content).hexdigest()
+        static_analysis["md5"] = md5_hash
+        static_analysis["sha256"] = sha256_hash
 
         events.append({
             "time": current_time,
@@ -265,6 +282,10 @@ async def analyze_file(
 
         # 2. Analiza statyczna PE + ekstrakcja IOC (Strings)
         iocs = extract_iocs_from_binary(content)
+        static_analysis["iocs_urls"] = iocs["urls"]
+        static_analysis["iocs_ips"] = iocs["ips"]
+        static_analysis["suspicious_behaviors"] = iocs["behaviors"]
+
         if iocs["urls"]:
             risk_score += 2
             events.append({
@@ -292,6 +313,16 @@ async def analyze_file(
             pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY['IMAGE_DIRECTORY_ENTRY_IMPORT']])
 
             sections_count = len(pe.sections) if hasattr(pe, 'sections') else 0
+            static_analysis["pe_valid"] = True
+            static_analysis["sections_count"] = sections_count
+
+            if hasattr(pe, 'FILE_HEADER') and hasattr(pe.FILE_HEADER, 'TimeDateStamp'):
+                try:
+                    static_analysis["timestamp"] = datetime.fromtimestamp(
+                        pe.FILE_HEADER.TimeDateStamp
+                    ).strftime("%Y-%m-%d %H:%M:%S")
+                except (ValueError, OSError, OverflowError):
+                    static_analysis["timestamp"] = "Nieprawidłowa data"
 
             # Sprawdzenie anomalii daty kompilacji (Timestomping)
             if hasattr(pe, 'FILE_HEADER') and hasattr(pe.FILE_HEADER, 'TimeDateStamp'):
@@ -308,6 +339,7 @@ async def analyze_file(
             # Sprawdzenie podpisu cyfrowego (Authenticode)
             sec_dir = pe.OPTIONAL_HEADER.DATA_DIRECTORY[pefile.DIRECTORY_ENTRY['IMAGE_DIRECTORY_ENTRY_SECURITY']]
             if sec_dir.VirtualAddress > 0 and sec_dir.Size > 0:
+                static_analysis["authenticode"] = "Obecny katalog certyfikatu"
                 risk_score = max(0, risk_score - 3)
                 events.append({
                     "time": current_time,
@@ -315,11 +347,14 @@ async def analyze_file(
                     "type": "Plik"
                 })
             else:
+                static_analysis["authenticode"] = "Brak katalogu certyfikatu"
+
                 events.append({
                     "time": current_time,
                     "message": "Brak podpisu cyfrowego w nagłówku PE.",
                     "type": "Plik"
                 })
+                
 
             events.append({
                 "time": current_time,
@@ -342,6 +377,10 @@ async def analyze_file(
                     sec_data = section.get_data()
                     entropy = calculate_section_entropy(sec_data)
                     if entropy > 7.2:
+                        static_analysis["high_entropy_sections"].append({
+                            "name": sec_name,
+                            "entropy": round(entropy, 2)
+                        })
                         risk_score += 2
                         events.append({
                             "time": current_time,
@@ -373,20 +412,28 @@ async def analyze_file(
                         if any(api in function_name.lower() for api in target_apis):
                             suspicious_imports.append(f"{dll_name}: {function_name}")
 
+            # Zapisanie wszystkich importów
+            static_analysis["suspicious_imports"] = suspicious_imports
+            static_analysis["imports_count"] = len(all_imports)
+
+            # Sprawdzenie podejrzanych importów
             if suspicious_imports:
                 risk_score += min(2, len(suspicious_imports) // 2)
                 sus_preview = ", ".join(suspicious_imports[:5])
+
                 events.append({
                     "time": current_time,
                     "message": f"Wykryte podejrzane funkcje API ({len(suspicious_imports)}): {sus_preview}",
                     "type": "Proces"
                 })
 
+            # Informacja o wszystkich importach
             events.append({
                 "time": current_time,
                 "message": f"Liczba wykrytych importów łącznie: {len(all_imports)}",
                 "type": "Plik"
             })
+
             pe.close()
         except Exception:
             events.append({
@@ -418,23 +465,26 @@ async def analyze_file(
                 "message": "Uruchamianie monitorowania Procmon...",
                 "type": "Proces"
             })
-            start_procmon_analysis_in_guest()
+
+            previous_procmon_csv = start_procmon_analysis_in_guest()
 
             events.append({
                 "time": datetime.now().strftime("%H:%M:%S"),
                 "message": f"Uruchamianie próbki {file.filename} w izolowanej piaskownicy (czas obserwacji: {timeout}s)...",
                 "type": "Proces"
             })
+
             run_sample_in_guest(guest_exe)
 
-            # Skrypt Procmon monitoruje przez 30 sekund, a następnie eksportuje CSV.
-            # Czekamy co najmniej 35 sekund, aby dać mu czas na eksport.
-            time.sleep(max(35, min(timeout, 60)))
-
-            # Pobranie wyników Procmon
+            # Pobranie nowego CSV po zakończeniu eksportu przez Procmon.
             os.makedirs(temp_procmon_dir, exist_ok=True)
             expected_csv_path = os.path.join(temp_procmon_dir, "latest.csv")
-            downloaded_csv_path = fetch_procmon_csv(expected_csv_path)
+
+            downloaded_csv_path = fetch_procmon_csv(
+                expected_csv_path,
+                previous_csv=previous_procmon_csv,
+            )
+            
             procmon_events = parse_procmon_csv(downloaded_csv_path)
             events.extend(procmon_events)
 
@@ -637,6 +687,9 @@ async def analyze_file(
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "size_mb": round(len(content) / (1024 * 1024), 2),
             "risk_level": risk_level,
+            "risk_score": risk_score,
+            "dynamic_analysis_status": dynamic_analysis_status,
+            "static_analysis": static_analysis,
             "events": events
         }
         ANALYSIS_HISTORY.insert(0, history_entry)
@@ -654,6 +707,7 @@ async def analyze_file(
             "risk_level": risk_level,
             "filename": file.filename,
             "size_bytes": len(content),
+            "risk_score": risk_score,
             "events": events
         }
 
@@ -696,24 +750,85 @@ async def download_report(analysis_id: str):
     with open(template_path, "r", encoding="utf-8") as f:
         template_content = f.read()
 
-    events_rows = ""
-    for e in target['events']:
-        tag_class = "tag-process"
-        if e['type'] == "Plik":
-            tag_class = "tag-file"
-        elif e['type'] == "Sieć":
-            tag_class = "tag-network"
-        elif e['type'] == "Zasoby":
-            tag_class = "tag-resources"
+    def build_event_rows(events):
+        rows = ""
 
-        safe_msg = html.escape(str(e['message']))
-        events_rows += (
+        for e in events:
+            event_type = e.get("type", "Proces")
+
+            tag_class = "tag-process"
+            if event_type == "Plik":
+                tag_class = "tag-file"
+            elif event_type == "Sieć":
+                tag_class = "tag-network"
+            elif event_type == "Zasoby":
+                tag_class = "tag-resources"
+
+            rows += (
+                f"<tr>"
+                f"<td>{html.escape(str(e.get('time', '')))}</td>"
+                f"<td>{html.escape(str(e.get('message', '')))}</td>"
+                f"<td><span class='tag {tag_class}'>"
+                f"{html.escape(str(event_type))}</span></td>"
+                f"</tr>"
+            )
+
+        return rows
+
+
+    all_events = target.get("events", [])
+
+    procmon_events = [
+        e for e in all_events
+        if "[Procmon]" in str(e.get("message", ""))
+    ]
+
+    sysmon_events = [
+        e for e in all_events
+        if "[Sysmon]" in str(e.get("message", ""))
+    ]
+
+    other_events = [
+        e for e in all_events
+        if "[Procmon]" not in str(e.get("message", ""))
+        and "[Sysmon]" not in str(e.get("message", ""))
+    ]
+
+    static_data = target.get("static_analysis", {})
+
+    static_rows = ""
+
+    static_labels = {
+        "md5": "MD5",
+        "sha256": "SHA-256",
+        "pe_valid": "Poprawna struktura PE",
+        "sections_count": "Liczba sekcji PE",
+        "timestamp": "Data kompilacji",
+        "authenticode": "Katalog certyfikatu",
+        "imports_count": "Liczba importów",
+        "iocs_urls": "Wykryte adresy URL",
+        "iocs_ips": "Wykryte adresy IP",
+        "suspicious_behaviors": "Podejrzane ciągi znaków",
+        "suspicious_imports": "Podejrzane importy API",
+        "high_entropy_sections": "Sekcje o wysokiej entropii"
+    }
+
+    for key, label in static_labels.items():
+        value = static_data.get(key, "Brak danych")
+
+        if isinstance(value, (list, dict)):
+            value = json.dumps(value, ensure_ascii=False)
+
+        static_rows += (
             f"<tr>"
-            f"<td>{html.escape(str(e['time']))}</td>"
-            f"<td>{safe_msg}</td>"
-            f"<td><span class='tag {tag_class}'>{html.escape(str(e['type']))}</span></td>"
+            f"<td>{html.escape(label)}</td>"
+            f"<td>{html.escape(str(value))}</td>"
             f"</tr>"
         )
+
+    events_rows = build_event_rows(other_events)
+    procmon_rows = build_event_rows(procmon_events)
+    sysmon_rows = build_event_rows(sysmon_events)
 
     risk_class = "risk-low"
     if target['risk_level'] == "Średnie":
@@ -722,15 +837,23 @@ async def download_report(analysis_id: str):
         risk_class = "risk-high"
 
     final_html = (
-        template_content
-        .replace("{filename}", html.escape(target['filename']))
-        .replace("{timestamp}", html.escape(target['timestamp']))
-        .replace("{analysis_id}", html.escape(target['id']))
-        .replace("{size_mb}", str(target['size_mb']))
-        .replace("{risk_level}", html.escape(target['risk_level']))
-        .replace("{risk_class}", risk_class)
-        .replace("{events_rows}", events_rows)
+    template_content
+    .replace("{filename}", html.escape(target["filename"]))
+    .replace("{timestamp}", html.escape(target["timestamp"]))
+    .replace("{analysis_id}", html.escape(target["id"]))
+    .replace("{size_mb}", str(target["size_mb"]))
+    .replace("{risk_level}", html.escape(target["risk_level"]))
+    .replace("{risk_class}", risk_class)
+    .replace("{risk_score}", str(target.get("risk_score", "Brak danych")))
+    .replace(
+        "{dynamic_status}",
+        html.escape(target.get("dynamic_analysis_status", "Nieznany"))
     )
+    .replace("{static_rows}", static_rows)
+    .replace("{procmon_rows}", procmon_rows)
+    .replace("{sysmon_rows}", sysmon_rows)
+    .replace("{events_rows}", events_rows)
+)
 
     # Konwersja HTML -> PDF z zachowaniem 100% wyglądu CSS
     pdf_bytes = await run_in_threadpool(render_pdf_sync, final_html)

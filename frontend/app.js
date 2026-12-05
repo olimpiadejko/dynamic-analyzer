@@ -210,6 +210,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         updateProgress(90, "Status: 🟡 Przetwarzanie wyników i logów Sysmon...");
 
+        if (data.status === "completed") {
+          updateProgress(100, "Status: 🟢 " + data.message);
+        } else if (data.status === "partial") {
+          updateProgress(100, "Status: 🟠 Analiza częściowa - analiza statyczna zakończona, ale analiza dynamiczna nie powiodła się.");
+        } else {
+          updateProgress(100, "Status: ⚪ " + (data.message || "Analiza zakończona."));
+        }
+
+
         const riskBox = document.getElementById("risk-card-box");
         const riskLevelText = document.getElementById("risk-card-level");
         const riskDescText = document.getElementById("risk-card-desc");
@@ -236,8 +245,6 @@ document.addEventListener("DOMContentLoaded", () => {
             riskDescText.textContent = "Wykryto potencjalnie niebezpieczne mechanizmy (np. iniekcje kodu, wysoka entropia packerów).";
           }
         }
-
-        updateProgress(100, "Status: 🟢 " + data.message);
 
         data.events.forEach((event) => {
           const row = document.createElement("tr");

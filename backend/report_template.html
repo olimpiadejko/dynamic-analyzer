@@ -233,12 +233,69 @@
       Ocena poziomu ryzyka: <span class="risk-text">{risk_level}</span>
     </div>
 
-    <h3>🔍 Zarejestrowane zdarzenia i akcje behawioralne:</h3>
+    <h3>📊 Szczegóły oceny ryzyka</h3>
+
+    <p>
+      Punkty ryzyka:
+      <strong>{risk_score}</strong>
+    </p>
+
+    <p>
+      Status analizy dynamicznej:
+      <strong>{dynamic_status}</strong>
+    </p>
+
+    <h3>🔬 Analiza statyczna</h3>
+
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>Parametr</th>
+          <th>Wynik</th>
+        </tr>
+      </thead>
+      <tbody>
+        {static_rows}
+      </tbody>
+    </table>
+
+    <h3>🖥️ Zdarzenia Procmon</h3>
+
     <table class="report-table">
       <thead>
         <tr>
           <th style="width: 18%;">Czas</th>
-          <th style="width: 67%;">Zdarzenie / Komunikat</th>
+          <th style="width: 67%;">Zdarzenie</th>
+          <th style="width: 15%;">Kategoria</th>
+        </tr>
+      </thead>
+      <tbody>
+        {procmon_rows}
+      </tbody>
+    </table>
+
+    <h3>🛡️ Zdarzenia Sysmon</h3>
+
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th style="width: 18%;">Czas</th>
+          <th style="width: 67%;">Zdarzenie</th>
+          <th style="width: 15%;">Kategoria</th>
+        </tr>
+      </thead>
+      <tbody>
+        {sysmon_rows}
+      </tbody>
+    </table>
+
+    <h3>📋 Pozostałe zdarzenia analizy</h3>
+
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th style="width: 18%;">Czas</th>
+          <th style="width: 67%;">Zdarzenie</th>
           <th style="width: 15%;">Kategoria</th>
         </tr>
       </thead>

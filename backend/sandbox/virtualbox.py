@@ -181,14 +181,54 @@ def export_and_fetch_sysmon_json(
 
     return str(destination.resolve())
 
+def get_latest_procmon_csv(
+    guest_output_dir: str = r"E:\AnalysisResults\Procmon",
+):
+    """Zwraca ścieżkę, rozmiar i czas modyfikacji najnowszego CSV Procmon."""
+
+    output = run_vbox_command(
+        "guestcontrol", VM_NAME, "run",
+        "--username", GUEST_USER,
+        "--password", GUEST_PASS,
+        "--exe", r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
+        "--",
+        "powershell.exe",
+        "-NoProfile",
+        "-Command",
+        (
+            f"Get-ChildItem -Path '{guest_output_dir}' -Filter 'analysis_*.csv' "
+            "-ErrorAction SilentlyContinue "
+            "| Sort-Object LastWriteTimeUtc -Descending "
+            "| Select-Object -First 1 "
+            "| ForEach-Object { "
+            '"$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" '
+            "}"
+        ),
+    )
+
+    for line in reversed(output.splitlines()):
+        parts = line.strip().split("|")
+
+        if len(parts) != 3 or not parts[0].lower().endswith(".csv"):
+            continue
+
+        try:
+            return parts[0], int(parts[1]), int(parts[2])
+        except ValueError:
+            continue
+
+    return None
+
 def start_procmon_analysis_in_guest(
     guest_script_path: str = r"C:\SandboxTools\Start-ProcmonAnalysis.ps1",
 ):
-    """Uruchamia skrypt Procmon w VM bez blokowania backendu na czas monitorowania."""
-
     if not guest_script_path:
-        raise ValueError("Ścieżka do skryptu Procmon nie może być pusta.")
+        raise ValueError("Nie podano ścieżki skryptu Procmon.")
 
+    # Zapamiętujemy stan CSV przed uruchomieniem monitorowania.
+    previous_csv = get_latest_procmon_csv()
+
+    # Uruchamiamy istniejący skrypt w VM.
     run_vbox_command(
         "guestcontrol", VM_NAME, "start",
         "--username", GUEST_USER,
@@ -201,40 +241,49 @@ def start_procmon_analysis_in_guest(
         "-File", guest_script_path,
     )
 
+    return previous_csv
+
 def fetch_procmon_csv(
     host_dest_csv: str,
+    previous_csv: tuple | None = None,
     guest_output_dir: str = r"E:\AnalysisResults\Procmon",
+    timeout: int = 90,
 ) -> str:
-    """Wyszukuje najnowszy plik CSV Procmon w VM i kopiuje go na hosta."""
+    """Czeka na nowy i stabilny CSV Procmon, a następnie kopiuje go na hosta."""
 
     destination = Path(host_dest_csv)
     destination.parent.mkdir(parents=True, exist_ok=True)
 
-    # 1. Wyszukanie najnowszego pliku CSV w maszynie wirtualnej
-    output = run_vbox_command(
-        "guestcontrol", VM_NAME, "run",
-        "--username", GUEST_USER,
-        "--password", GUEST_PASS,
-        "--exe", r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
-        "--",
-        "powershell.exe",
-        "-NoProfile",
-        "-Command",
-        (
-            f"Get-ChildItem -Path '{guest_output_dir}' -Filter 'analysis_*.csv' "
-            "| Sort-Object LastWriteTime -Descending "
-            "| Select-Object -First 1 -ExpandProperty FullName"
-        ),
-    )
+    deadline = time.monotonic() + timeout
+    last_observed = None
+    stable_checks = 0
+    guest_csv_path = None
 
-    guest_csv_path = output.strip().splitlines()[-1] if output.strip() else ""
+    # Czekamy na plik różniący się od tego, który istniał przed analizą.
+    while time.monotonic() < deadline:
+        current_csv = get_latest_procmon_csv(guest_output_dir)
 
-    if not guest_csv_path.lower().endswith(".csv"):
-        raise FileNotFoundError(
-            "Nie znaleziono pliku CSV Procmon w maszynie wirtualnej."
+        if current_csv is not None and current_csv != previous_csv:
+            if current_csv == last_observed:
+                stable_checks += 1
+            else:
+                last_observed = current_csv
+                stable_checks = 0
+
+            # Dwa kolejne odczyty bez zmian oznaczają stabilny plik.
+            if stable_checks >= 2:
+                guest_csv_path = current_csv[0]
+                break
+
+        time.sleep(2)
+
+    if guest_csv_path is None:
+        raise TimeoutError(
+            "Nie pojawił się nowy, kompletny plik CSV Procmon "
+            f"w ciągu {timeout} sekund."
         )
 
-    # 2. Skopiowanie CSV z VM na hosta
+    # Kopiujemy nowy CSV z VM na hosta.
     run_vbox_command(
         "guestcontrol", VM_NAME, "copyfrom",
         "--username", GUEST_USER,
@@ -243,7 +292,6 @@ def fetch_procmon_csv(
         str(destination.resolve()),
     )
 
-    # 3. Sprawdzenie pobranego pliku
     if not destination.is_file() or destination.stat().st_size == 0:
         raise FileNotFoundError(
             f"Nie pobrano poprawnego pliku CSV Procmon: {destination}"
