@@ -1,2 +1,2 @@
-# mini-dynamic-analyzer
-Mini sandbox do dynamicznej analizy oprogramowania
+# dynamic-analyzer
+Dynamic analyzer do dynamicznej analizy oprogramowania
