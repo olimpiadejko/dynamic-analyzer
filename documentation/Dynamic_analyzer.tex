@@ -15,6 +15,8 @@
 \newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
 \newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
 \usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, fit}
 
 \hyphenpenalty=10000 % wyłącza dzielenie wyrazów na końcu linii
 
@@ -58,8 +60,9 @@ Zaimplementowane funkcjonalności aplikacji:
 
 \begin{equation}
     H(X) = -\sum_{i=1}^{n} P(x_i) \log_2 P(x_i)
+    \label{eq:entropia}
 \end{equation}
-Gdzie poszczególne symbole oznaczają:
+Gdzie poszczególne symbole występujące we wzorze \eqref{eq:entropia} oznaczają:
 \begin{itemize}
     \item \textbf{$H(X)$} – całkowita wartość entropii danej sekcji, wyrażana w skali od $0.0$ do $8.0$. Wartości powyżej $7.2$ wskazują na wysokie prawdopodobieństwo wystąpienia kodu spakowanego lub zaszyfrowanego.
     \item \textbf{$n$} – liczba możliwych stanów dyskretnych (w przypadku analizy bajtowej pliku $n = 256$, ponieważ bajt może przyjmować wartości od $0$ do $255$).
@@ -73,7 +76,7 @@ Gdzie poszczególne symbole oznaczają:
 \item \textbf{Prezentacja wyników i wizualizacja:} Interaktywna tabela zdarzeń z podziałem na kategorie (\textit{Pliki}, \textit{Procesy}, \textit{Sieć}, \textit{Zasoby}) oraz nowoczesna, kolorowa karta oceny ryzyka w interfejsie.
 \item \textbf{Generowanie raportu:} przygotowanie podsumowania przeprowadzonej analizy.   
 \item \textbf{Ekstrakcja wskaźników kompromitacji (IOC / Strings):} Skanowanie zawartości binarnej pliku wyrażeniami regularnymi w celu wykrycia zakodowanych adresów URL, adresów IP oraz sygnatur złośliwych zachowań (np. \texttt{vssadmin}, \texttt{bcdedit}, komendy PowerShell Base64, wykrywanie debuggera \texttt{IsDebuggerPresent} oraz wykrywanie środowisk wirtualnych \texttt{VBoxGuest}/\texttt{VMware}).
-\item \textbf{Weryfikacja podpisu cyfrowego i anomalii kompilacji:} Sprawdzanie obecności certyfikatu \textit{Authenticode} (obniżającego punktację ryzyka), detekcja fałszowania daty kompilacji (\textit{Timestomping} -- daty z przyszłości lub sprzed 1990 r.) oraz wykrywanie sekcji o zerowym rozmiarze na dysku i niezerowym w pamięci RAM (\texttt{SizeOfRawData == 0}).
+\item \textbf{Weryfikacja podpisu cyfrowego i anomalii kompilacji:} Sprawdzanie obecności wpisu \textit{Authenticode} (obniżającego punktację ryzyka, bez pełnej walidacji kryptograficznej podpisu), detekcja fałszowania daty kompilacji (\textit{Timestomping} -- daty z przyszłości lub sprzed 1990 r.) oraz wykrywanie sekcji o zerowym rozmiarze na dysku i niezerowym w pamięci RAM (\texttt{SizeOfRawData == 0}).
 \item \textbf{Korelacja drzewa procesów w Sysmon:} Śledzenie nie tylko głównego pliku wykonywalnego, ale również wszystkich procesów potomnych poprzez rekurencyjne powiązanie identyfikatorów \texttt{ProcessGuid} oraz \texttt{ParentProcessGuid}.
 \item \textbf{Eksport raportów do PDF oraz historia analiz:} Automatyczne renderowanie profesjonalnego raportu w formacie A4 (PDF) z zachowaniem stylów CSS przy użyciu silnika Chromium (\texttt{Playwright}) oraz trwały zapis ostatnich 50 analiz w pliku \texttt{history.json}.
 \item \textbf{Panel konfiguracji użytkownika:} Możliwość dostosowania czasu obserwacji w piaskownicy, własnej listy monitorowanych funkcji API, automatycznego usuwania próbek, automatycznego pobierania raportu PDF oraz powiadomień dźwiękowych (Web Audio API) zapisywanych w \texttt{localStorage}.   
@@ -134,6 +137,23 @@ Opis modelu klient-serwer, na którym opiera się aplikacja:
 \end{enumerate}
 \end{itemize}
 
+Ogólną architekturę aplikacji oraz zależności pomiędzy jej
+głównymi komponentami przedstawiono na rysunku
+\ref{fig:architektura-systemu}.
+Schemat obrazuje współpracę interfejsu użytkownika,
+backendu, modułu analizy statycznej oraz środowiska
+wirtualnego wykorzystywanego do analizy dynamicznej.
+Wyniki analizy są następnie wykorzystywane przez silnik
+oceny ryzyka i mechanizm generowania raportów PDF.
+
+Przebieg procesu analizy pojedynczego pliku wykonywalnego
+przedstawiono na rysunku \ref{fig:przebieg-analizy}.
+Proces obejmuje walidację przesłanego pliku, analizę
+statyczną, uruchomienie próbki w izolowanym środowisku
+wirtualnym oraz przetwarzanie zdarzeń zarejestrowanych
+przez Sysmon. Po zakończeniu analizy wynik jest zapisywany
+w historii i przekazywany do interfejsu użytkownika.
+
 \subsection{Struktura katalogów i głównych modułów projektu}
 Kod źródłowy oraz pliki konfiguracyjne aplikacji zostały uporządkowane w logiczną strukturę modułową:
 \begin{itemize}
@@ -154,12 +174,169 @@ Komunikacja z maszyną wirtualną \texttt{MiniSandbox-Windows} (zdefiniowaną w 
 \item Funkcja \texttt{export\_and\_fetch\_sysmon\_json()} uruchamia wewnątrz gościa skrypt \texttt{C:\textbackslash SandboxTools\textbackslash Export-Sysmon.ps1 -OutFile C:\textbackslash SandboxTools\textbackslash sysmon\_events.json}, pobiera plik na hosta do tymczasowego katalogu \texttt{uploads/sysmon\_<uuid>/latest.json} i filtruje zdarzenia po powiązaniach \texttt{ProcessGuid} / \texttt{ParentProcessGuid}.
 \end{enumerate}
 
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        node distance=0.65cm,
+        block/.style={
+            rectangle,
+            rounded corners=5pt,
+            draw=blue!60!black,
+            fill=blue!5,
+            thick,
+            text width=10cm,
+            minimum height=0.85cm,
+            align=center,
+            font=\small
+        },
+        arrow/.style={
+            -{Stealth[length=2.5mm]},
+            thick,
+            draw=gray!80
+        }
+    ]
+
+\node[block] (frontend) {
+        \textbf{FRONTEND}\\
+        HTML, CSS, JavaScript};
+
+\node[block, below=of frontend] (backend) {
+        \textbf{BACKEND}\\
+        FastAPI - obsługa żądań HTTP i koordynacja analizy};
+
+\node[block, below=of backend] (static) {
+        \textbf{ANALIZA STATYCZNA}\\
+        MD5, SHA-256, struktura PE, entropia sekcji, importy API, IOC};
+
+\node[block, below=of static] (vm) {
+        \textbf{MASZYNA WIRTUALNA}\\
+        Oracle VM VirtualBox - MiniSandbox-Windows};
+
+\node[block, below=of vm] (dynamic) {
+        \textbf{ANALIZA DYNAMICZNA}\\
+        Kontrolowane uruchomienie próbki i monitorowanie Sysmon};
+
+ \node[block, below=of dynamic] (risk) {
+        \textbf{OCENA RYZYKA I HISTORIA}\\
+        Punktacja zagrożenia, klasyfikacja i zapis w history.json};
+
+\node[block, below=of risk] (frontend_result) {
+    \textbf{PREZENTACJA WYNIKÓW}\\
+    Odpowiedź JSON, tabela zdarzeń i karta oceny ryzyka};
+
+\node[block, below=of frontend_result] (report) {
+    \textbf{RAPORT PDF -- NA ŻĄDANIE}\\
+    Endpoint /api/report/{id}, HTML, Playwright i Chromium};
+
+\draw[arrow] (frontend) -- (backend);
+\draw[arrow] (backend) -- (static);
+\draw[arrow] (static) -- (vm);
+\draw[arrow] (vm) -- (dynamic);
+\draw[arrow] (dynamic) -- (risk);
+\draw[arrow] (risk) -- (frontend_result);
+\draw[arrow] (frontend_result) -- (report);
+
+\end{tikzpicture}
+
+\caption{Architektura systemu Dynamic Analyzer}
+\label{fig:architektura-systemu}
+\end{figure}
+
+
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        node distance=0.65cm,
+        block/.style={
+            rectangle,
+            rounded corners=5pt,
+            draw=blue!60!black,
+            fill=blue!5,
+            thick,
+            text width=10cm,
+            minimum height=0.85cm,
+            align=center,
+            font=\small
+        },
+        terminal/.style={
+            ellipse,
+            draw=green!50!black,
+            fill=green!10,
+            thick,
+            minimum width=3cm,
+            minimum height=0.7cm,
+            align=center,
+            font=\small
+        },
+        arrow/.style={
+            -{Stealth[length=2.5mm]},
+            thick,
+            draw=gray!80
+        }
+    ]
+
+\node[terminal] (start) {Start};
+
+\node[block, below=of start] (upload) {
+        Przesłanie pliku EXE przez frontend};
+
+\node[block, below=of upload] (validation) {
+        Walidacja pliku i zapis w katalogu uploads/};
+
+\node[block, below=of validation] (static) {
+        Analiza statyczna: MD5, SHA-256, PE, entropia i IOC};
+
+\node[block, below=of static] (risk) {
+        Wstępne obliczenie punktacji ryzyka};
+
+\node[block, below=of risk] (snapshot) {
+        Przywrócenie migawki i uruchomienie maszyny VirtualBox};
+
+\node[block, below=of snapshot] (execution) {
+        Przesłanie i uruchomienie próbki w systemie gościa};
+
+\node[block, below=of execution] (sysmon) {
+        Eksport i pobranie logów Sysmon w formacie JSON};
+
+\node[block, below=of sysmon] (analysis) {
+        Analiza zdarzeń i aktualizacja punktacji ryzyka};
+
+\node[block, below=of analysis] (cleanup) {
+        Wyłączenie maszyny i porządkowanie zasobów};
+
+\node[block, below=of cleanup] (history) {
+        Zapis wyniku w history.json i przygotowanie odpowiedzi JSON};
+
+\node[terminal, below=of history] (end) {Koniec analizy};
+
+\draw[arrow] (start) -- (upload);
+\draw[arrow] (upload) -- (validation);
+\draw[arrow] (validation) -- (static);
+\draw[arrow] (static) -- (risk);
+\draw[arrow] (risk) -- (snapshot);
+\draw[arrow] (snapshot) -- (execution);
+\draw[arrow] (execution) -- (sysmon);
+\draw[arrow] (sysmon) -- (analysis);
+\draw[arrow] (analysis) -- (cleanup);
+    \draw[arrow] (cleanup) -- (history);
+    \draw[arrow] (history) -- (end);
+
+\end{tikzpicture}
+
+\caption{Schemat przebiegu hybrydowej analizy pliku wykonywalnego}
+\label{fig:przebieg-analizy}
+\end{figure}
+
+
 \newpage
 \section{Specyfikacja REST API oraz model oceny ryzyka}
 \label{sec:api_i_ryzyko}
 
 \subsection{Endpointy komunikacyjne Backendu}
 Aplikacja udostępnia interfejs programistyczny (dokumentowany automatycznie przez Swagger UI pod adresem \texttt{/docs}) składający się z następujących punktów końcowych:
+
+Zestawienie dostępnych metod, ścieżek oraz funkcji poszczególnych punktów końcowych przedstawiono w tabeli \ref{tab:endpointy}.
 
 \begin{table}[htbp]
 \centering
@@ -174,10 +351,28 @@ Aplikacja udostępnia interfejs programistyczny (dokumentowany automatycznie prz
 \bottomrule
 \end{tabularx}
 \caption{Zestawienie endpointów REST API aplikacji}
+\label{tab:endpointy}
 \end{table}
 
 \subsection{Kryteria punktacji silnika oceny ryzyka}
 Końcowa klasyfikacja zagrożenia opiera się na sumie punktów (\texttt{risk\_score}) przyznawanych za wykryte anomalie statyczne oraz behawioralne:
+
+Wynik oceny ryzyka jest obliczany jako suma punktów przyznawanych za wykryte wskaźniki statyczne oraz zdarzenia obserwowane podczas analizy dynamicznej. Każda reguła zwiększa wynik o określoną liczbę punktów, natomiast wykrycie katalogu certyfikatu Authenticode powoduje odjęcie 3 punktów, przy czym wynik nie może być mniejszy od zera. Końcowy wynik wyznaczany jest zgodnie z zależnością:
+
+\begin{equation}
+    R = \max\left(0,\; \sum_{i=1}^{n} P_i - 3A\right)
+    \label{eq:wynik-ryzyka}
+\end{equation}
+
+Wartość końcowa jest wyznaczana zgodnie ze wzorem \eqref{eq:wynik-ryzyka}, gdzie:
+\begin{itemize}
+    \item \(R\) -- końcowy wynik punktowy oceny ryzyka,
+    \item \(P_i\) -- punkty przyznane za poszczególne wykryte wskaźniki,
+    \item \(n\) -- liczba uwzględnionych reguł punktowych,
+    \item \(A\) -- zmienna przyjmująca wartość 1, gdy wykryto katalog certyfikatu Authenticode, lub 0 w przeciwnym przypadku.
+\end{itemize}
+
+Wartości punktowe przypisane do poszczególnych wskaźników statycznych i zdarzeń dynamicznych przedstawiono w tabeli \ref{tab:punktacja}.
 
 \begin{table}[htbp]
 \centering
@@ -191,7 +386,7 @@ Statyczny & Anomalia daty kompilacji PE (\textit{Timestomping} -- przed 1990 r. 
 Statyczny & Sekcja z \texttt{SizeOfRawData == 0} i \texttt{Misc\_VirtualSize > 0} & $+2$ za sekcję \\
 Statyczny & Wysoka entropia sekcji PE ($H(X) > 7.2$) & $+2$ za sekcję \\
 Statyczny & Import podejrzanych funkcji Windows API (\texttt{min(2, liczba // 2)}) & $+1$ lub $+2$ (maks. $+2$) \\
-Statyczny & Obecność wpisu podpisu cyfrowego \textit{Authenticode} (z zabezpieczeniem $\ge 0$) & $-3$ \\
+Statyczny & Obecność wpisu katalogu bezpieczeństwa PE (Authenticode) & $-3$ \\
 Dynamiczny & Uruchomienie narzędzi LOLBins (\texttt{powershell.exe}, \texttt{cmd.exe}, \texttt{mshta.exe}, \texttt{rundll32.exe}, \texttt{regsvr32.exe}) -- Event ID 1 & $+2$ \\
 Dynamiczny & Wstrzyknięcie wątku zdalnego -- Sysmon Event ID 8 (\texttt{CreateRemoteThread}) & $+4$ \\
 Dynamiczny & Dostęp do pamięci procesu \texttt{lsass.exe} -- Sysmon Event ID 10 & $+5$ \\
@@ -201,6 +396,7 @@ Dynamiczny & Wykonanie zapytania DNS przez powiązany proces -- Sysmon Event ID 
 \bottomrule
 \end{tabularx}
 \caption{Faktyczne wagi punktowe heurystyk w silniku oceny ryzyka (\texttt{app.py})}
+\label{tab:punktacja}
 \end{table}
 
 
@@ -336,6 +532,7 @@ Działanie aplikacji weryfikowano w scenariuszach obejmujących trzy poziomy kla
 \end{enumerate}
 
 \begin{table}[htbp]
+Zestawienie scenariuszy testowych, warunków ich przeprowadzenia oraz oczekiwanych rezultatów przedstawiono w tabeli \ref{tab:scenariusze}.
 \centering
 \renewcommand{\arraystretch}{1.35}
 \setlength{\tabcolsep}{7pt}
@@ -361,6 +558,7 @@ Kod HTTP \texttt{400} przy błędnym pliku lub ostrzeżenie (\texttt{Zasoby}) be
 \bottomrule
 \end{tabularx}
 \caption{Podsumowanie scenariuszy weryfikacyjnych aplikacji}
+\label{tab:scenariusze}
 \end{table}
 
 \paragraph{Weryfikacja na rzeczywistych plikach binarnych:}
