@@ -16,6 +16,7 @@
 \newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
 \usepackage[a4paper, margin=2.5cm]{geometry}
 \usepackage{tikz}
+\usepackage{float}
 \usetikzlibrary{positioning, arrows.meta, shapes.geometric, fit}
 
 \hyphenpenalty=10000 % wyłącza dzielenie wyrazów na końcu linii
@@ -35,6 +36,7 @@
 Projekt polega na stworzeniu zaawansowanej aplikacji internetowej o charakterze badawczo-demonstracyjnym, umożliwiającej przeprowadzanie automatycznej hybrydowej (statycznej i dynamicznej) analizy plików wykonywalnych w formacie PE (\textit{Portable~Executable}) przeznaczonych dla systemu Microsoft Windows. \\
 Aplikacja integruje inspekcję strukturalną kodu, wyliczanie kryptograficznych sum kontrolnych, badanie matematycznej entropii danych, klasyfikację wywołań funkcji systemowych API oraz próbne, kontrolowane uruchomienie procesu w środowisku izolowanym z limitowanym czasem wykonania.
 
+\vspace{2ex}
 \section{Cel projektu}
 \label{sec:cel}
 Głównym celem projektu jest opracowanie nowoczesnego, zintegrowanego narzędzia do analizy bezpieczeństwa oprogramowania, które pozwala na:
@@ -45,6 +47,7 @@ Głównym celem projektu jest opracowanie nowoczesnego, zintegrowanego narzędzi
 \item Automatyczne szacowanie poziomu zagrożenia (\textit{Risk Scoring Engine}) na podstawie heurystyk bez konieczności ręcznej interpretacji surowych logów przez analityka.
 \end{itemize}
 
+\vspace{2ex}
 \section{Główne funkcjonalności}
 \label{sec:funkcjonalosci}
 Zaimplementowane funkcjonalności aplikacji: 
@@ -154,27 +157,7 @@ wirtualnym oraz przetwarzanie zdarzeń zarejestrowanych
 przez Sysmon. Po zakończeniu analizy wynik jest zapisywany
 w historii i przekazywany do interfejsu użytkownika.
 
-\subsection{Struktura katalogów i głównych modułów projektu}
-Kod źródłowy oraz pliki konfiguracyjne aplikacji zostały uporządkowane w logiczną strukturę modułową:
-\begin{itemize}
-\item \texttt{backend/app.py} -- główny serwis FastAPI obsługujący walidację plików, analizę statyczną PE i IOC, orkiestrację analizy dynamicznej, silnik oceny ryzyka, historię analiz oraz eksport raportów PDF.
-\item \texttt{backend/sandbox/config.py} -- parametry konfiguracyjne środowiska wirtualnego (ścieżka do \texttt{VBoxManage.exe}, nazwa maszyny \texttt{MiniSandbox-Windows} oraz limity czasowe).
-\item \texttt{backend/sandbox/virtualbox.py} -- warstwa komunikacji z maszyną wirtualną (przywracanie snapshotów, obsługa stanów VM, oczekiwanie na \textit{Guest Additions}, kopiowanie próbek, uruchamianie pliku oraz pobieranie wyeksportowanych logów Sysmon).
-\item \texttt{backend/report\_template.html} -- szablon raportu HTML/CSS wykorzystywany do generowania dokumentów PDF.
-\item \texttt{backend/history.json} -- plik przechowujący historię przeprowadzonych analiz.
-\item \texttt{frontend/index.html}, \texttt{frontend/app.js}, \texttt{frontend/style.css} -- interfejs użytkownika, obsługa zdarzeń i filtrów, okna modalne historii i ustawień oraz oprawa wizualna.
-\end{itemize}
-
-\subsection{Szczegóły integracji z maszyną wirtualną i eksportu Sysmon}
-Komunikacja z maszyną wirtualną \texttt{MiniSandbox-Windows} (zdefiniowaną w \texttt{backend/sandbox/config.py}) realizowana jest przez \texttt{VBoxManage.exe} dla użytkownika gościa \texttt{SandboxUser} w następującej kolejności:
-\begin{enumerate}
-\item Jeśli maszyna nie jest w stanie \texttt{poweroff}, wykonywane jest twarde wyłączenie (\texttt{poweroff\_vm()}), a następnie przywracany jest snapshot \texttt{CzystyStan\_Sysmon} i uruchamiana VM (\texttt{start\_vm()}).
-\item Funkcja \texttt{copy\_file\_to\_guest()} oczekuje na gotowość usług \textit{Guest Additions} (\texttt{wait\_for\_guest\_additions()}) i kopiuje próbkę do katalogu \texttt{C:\textbackslash Temp\textbackslash<uuid>.exe}.
-\item Próbka uruchamiana jest poleceniem \texttt{guestcontrol ... start} (\texttt{run\_sample\_in\_guest()}), po czym backend wstrzymuje wykonanie na czas \texttt{max(1, min(timeout, 60))} sekund.
-\item Funkcja \texttt{export\_and\_fetch\_sysmon\_json()} uruchamia wewnątrz gościa skrypt \texttt{C:\textbackslash SandboxTools\textbackslash Export-Sysmon.ps1 -OutFile C:\textbackslash SandboxTools\textbackslash sysmon\_events.json}, pobiera plik na hosta do tymczasowego katalogu \texttt{uploads/sysmon\_<uuid>/latest.json} i filtruje zdarzenia po powiązaniach \texttt{ProcessGuid} / \texttt{ParentProcessGuid}.
-\end{enumerate}
-
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
     \begin{tikzpicture}[
         node distance=0.65cm,
@@ -242,9 +225,19 @@ Komunikacja z maszyną wirtualną \texttt{MiniSandbox-Windows} (zdefiniowaną w 
 \label{fig:architektura-systemu}
 \end{figure}
 
+\vspace{1ex}
+\subsection{Struktura katalogów i głównych modułów projektu}
+Kod źródłowy oraz pliki konfiguracyjne aplikacji zostały uporządkowane w logiczną strukturę modułową:
+\begin{itemize}
+\item \texttt{backend/app.py} -- główny serwis FastAPI obsługujący walidację plików, analizę statyczną PE i IOC, orkiestrację analizy dynamicznej, silnik oceny ryzyka, historię analiz oraz eksport raportów PDF.
+\item \texttt{backend/sandbox/config.py} -- parametry konfiguracyjne środowiska wirtualnego (ścieżka do \texttt{VBoxManage.exe}, nazwa maszyny \texttt{MiniSandbox-Windows} oraz limity czasowe).
+\item \texttt{backend/sandbox/virtualbox.py} -- warstwa komunikacji z maszyną wirtualną (przywracanie snapshotów, obsługa stanów VM, oczekiwanie na \textit{Guest Additions}, kopiowanie próbek, uruchamianie pliku oraz pobieranie wyeksportowanych logów Sysmon).
+\item \texttt{backend/report\_template.html} -- szablon raportu HTML/CSS wykorzystywany do generowania dokumentów PDF.
+\item \texttt{backend/history.json} -- plik przechowujący historię przeprowadzonych analiz.
+\item \texttt{frontend/index.html}, \texttt{frontend/app.js}, \texttt{frontend/style.css} -- interfejs użytkownika, obsługa zdarzeń i filtrów, okna modalne historii i ustawień oraz oprawa wizualna.
+\end{itemize}
 
-
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
     \begin{tikzpicture}[
         node distance=0.65cm,
@@ -328,8 +321,17 @@ Komunikacja z maszyną wirtualną \texttt{MiniSandbox-Windows} (zdefiniowaną w 
 \label{fig:przebieg-analizy}
 \end{figure}
 
+\vspace{1ex}
+\subsection{Szczegóły integracji z maszyną wirtualną i eksportu Sysmon}
+Komunikacja z maszyną wirtualną \texttt{MiniSandbox-Windows} (zdefiniowaną w \texttt{backend/sandbox/config.py}) realizowana jest przez \texttt{VBoxManage.exe} dla użytkownika gościa \texttt{SandboxUser} w następującej kolejności:
+\begin{enumerate}
+\item Jeśli maszyna nie jest w stanie \texttt{poweroff}, wykonywane jest twarde wyłączenie (\texttt{poweroff\_vm()}), a następnie przywracany jest snapshot \texttt{CzystyStan\_Sysmon} i uruchamiana VM (\texttt{start\_vm()}).
+\item Funkcja \texttt{copy\_file\_to\_guest()} oczekuje na gotowość usług \textit{Guest Additions} (\texttt{wait\_for\_guest\_additions()}) i kopiuje próbkę do katalogu \texttt{C:\textbackslash Temp\textbackslash<uuid>.exe}.
+\item Próbka uruchamiana jest poleceniem \texttt{guestcontrol ... start} (\texttt{run\_sample\_in\_guest()}), po czym backend wstrzymuje wykonanie na czas \texttt{max(1, min(timeout, 60))} sekund.
+\item Funkcja \texttt{export\_and\_fetch\_sysmon\_json()} uruchamia wewnątrz gościa skrypt \texttt{C:\textbackslash SandboxTools\textbackslash Export-Sysmon.ps1 -OutFile C:\textbackslash SandboxTools\textbackslash sysmon\_events.json}, pobiera plik na hosta do tymczasowego katalogu \texttt{uploads/sysmon\_<uuid>/latest.json} i filtruje zdarzenia po powiązaniach \texttt{ProcessGuid} / \texttt{ParentProcessGuid}.
+\end{enumerate}
 
-\newpage
+\vspace{2ex}
 \section{Specyfikacja REST API oraz model oceny ryzyka}
 \label{sec:api_i_ryzyko}
 
@@ -413,6 +415,7 @@ Podczas analizy dynamicznej moduł backendu filtruje zdarzenia powiązane z anal
 \item \textbf{Event ID 23, 26} -- usunięcie pliku w systemie gościa.
 \end{itemize}
 
+\vspace{2ex}
 \section{Napotkane błędy i sposoby ich rozwiązania}
 \label{sec:bledy}
 Podczas tworzenia aplikacji napotkano szereg problemów związanych z walidacją wejścia, interfejsem użytkownika, automatyzacją maszyny wirtualnej VirtualBox, eksportem raportów PDF oraz kalibracją silnika oceny ryzyka. Poniżej zestawiono je w porządku odpowiadającym kolejnym etapom prac nad projektem:
@@ -482,6 +485,7 @@ Podczas tworzenia aplikacji napotkano szereg problemów związanych z walidacją
 \textbf{Rozwiązanie:} Znormalizowano parsowanie logów Sysmon w \texttt{app.py} oraz zabezpieczono funkcję \texttt{load\_history()} obsługą wyjątków zwracającą pustą listę przy błędzie odczytu lub dekodowania JSON.
 \end{enumerate}
 
+\vspace{2ex}
 \section{Bezpieczeństwo, walidacja i architektura proaktywna}
 \label{sec:bezpieczenstwo}
 Opis mechanizmów chroniących aplikację i serwer przed niepożądanym zachowaniem:
@@ -497,7 +501,7 @@ Opis mechanizmów chroniących aplikację i serwer przed niepożądanym zachowan
 \item \textbf{Generowanie raportów PDF po stronie serwera i w przeglądarce:} Endpoint \\ \texttt{/api/report/\{analysis\_id\}} wypełnia szablon \texttt{report\_template.html} ucieczkowanymi danymi (\texttt{html.escape}) i renderuje dokument A4 w \texttt{Playwright} (\texttt{render\_pdf\_sync} uruchamiane w \\ \texttt{run\_in\_threadpool}), zwracając plik \texttt{raport\_<nazwa>\_<id>.pdf}. Szablon HTML zawiera ponadto przyciski wywołujące \texttt{window.print()} (ukrywane podczas wydruku regułą \texttt{@media print}).
 \end{itemize}
 
-\newpage
+\vspace{2ex}
 \section{Plan realizacji}
 \label{sec:plan}
 Harmonogram prac nad projektem obejmuje następujące etapy:
@@ -511,6 +515,7 @@ Harmonogram prac nad projektem obejmuje następujące etapy:
 \item \textbf{Testy, dokumentacja i finalizacja:} Konfiguracja i wykorzystanie narzędzi Sysmon do rejestrowania aktywności systemu Windows, przygotowanie mechanizmu eksportowania i przetwarzania logów, implementacja prezentacji zdarzeń w interfejsie, przeprowadzenie testów integracyjnych oraz przygotowanie dokumentacji technicznej w formacie LaTeX.
 \end{enumerate}
 
+\vspace{2ex}
 \section{Wymagania środowiskowe}
 \label{sec:wymagania}
 Aby uruchomić aplikację wraz z pełnym modułem analizy statycznej, piaskownicą oraz eksportem raportów PDF, środowisko uruchomieniowe powinno spełniać poniższe wymagania:
@@ -520,6 +525,7 @@ Aby uruchomić aplikację wraz z pełnym modułem analizy statycznej, piaskownic
 \item \textbf{Środowisko wirtualne Oracle VM VirtualBox:} Zainstalowany program VirtualBox z dostępnym narzędziem \texttt{VBoxManage.exe}, skonfigurowana maszyna wirtualna \texttt{MiniSandbox-Windows} z zainstalowanymi \textit{VirtualBox Guest Additions}, skonfigurowany agent \texttt{Sysmon}, skrypt \texttt{Export-Sysmon.ps1} oraz utworzony snapshot bazowy \texttt{CzystyStan\_Sysmon}.
 \end{itemize}
 
+\vspace{2ex}
 \section{Scenariusze testowe}
 \label{sec:scenariusze}
 Działanie aplikacji weryfikowano w scenariuszach obejmujących trzy poziomy klasyfikacji funkcji \\ \texttt{calculate\_risk\_level(score)} w module \texttt{app.py}, a także testy integracyjne komunikacji z maszyną wirtualną (\texttt{test\_sandbox.py}), walidacji wejścia oraz generowania raportów PDF:
@@ -564,6 +570,7 @@ Kod HTTP \texttt{400} przy błędnym pliku lub ostrzeżenie (\texttt{Zasoby}) be
 \paragraph{Weryfikacja na rzeczywistych plikach binarnych:}
 Poprawność działania silnika hybrydowego oraz kalibrację wag przetestowano m.in. na podpisanych narzędziach administracyjnych z pakietu Microsoft Sysinternals (\texttt{procexp.exe}, \texttt{procexp64.exe}, \texttt{autorunsc.exe}, \texttt{Autoruns.exe}). Po wdrożeniu filtrowania fałszywych wskaźników IOC oraz redukcji punktów za podpis \textit{Authenticode} narzędzia te uzyskiwały wynik $3\text{--}4$ pkt (poziom \textit{Niskie} lub dolna granica \textit{Średnie} ze względu na obecność ciągów odwołujących się do rejestru autostartu i API zarządzania pamięcią procesów).
 
+\vspace{2ex}
 \section{Podział obowiązków w zespole}
 \label{sec:obowiazki}
 Prace nad projektem realizowano zespołowo z podziałem na główne obszary odpowiedzialności:
@@ -572,6 +579,7 @@ Prace nad projektem realizowano zespołowo z podziałem na główne obszary odpo
 \item \textbf{Natalia Bardadyn:} współudział w projektowaniu i wdrażaniu logiki aplikacji, integracji środowiska oraz przygotowaniu dokumentacji technicznej projektu.
 \end{itemize}
 
+\vspace{2ex}
 \section{Podsumowanie i osiągnięte rezultaty}
 \label{sec:rezultat}
 Rezultatem projektu jest działająca aplikacja z interfejsem graficznym, umożliwiająca przeprowadzanie hybrydowej analizy plików wykonywalnych systemu Windows, obejmującej analizę statyczną oraz dynamiczną w odizolowanym środowisku maszyny wirtualnej. Aplikacja umożliwia badanie struktury plików PE, obliczanie sum kontrolnych, analizę entropii oraz identyfikację podejrzanych funkcji API. W ramach analizy dynamicznej przewidziane jest kontrolowane uruchamianie badanych programów w maszynie wirtualnej oraz rejestrowanie wybranych zdarzeń systemowych z wykorzystaniem narzędzi Sysmon.

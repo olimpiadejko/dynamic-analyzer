@@ -1,0 +1,20 @@
+\contentsline {section}{\numberline {1}Temat projektu}{2}{section.1}%
+\contentsline {section}{\numberline {2}Cel projektu}{2}{section.2}%
+\contentsline {section}{\numberline {3}Główne funkcjonalności}{2}{section.3}%
+\contentsline {section}{\numberline {4}Technologie}{4}{section.4}%
+\contentsline {section}{\numberline {5}Architektura systemu i przepływ danych}{5}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Struktura katalogów i głównych modułów projektu}{6}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Szczegóły integracji z maszyną wirtualną i eksportu Sysmon}{7}{subsection.5.2}%
+\contentsline {section}{\numberline {6}Specyfikacja REST API oraz model oceny ryzyka}{8}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Endpointy komunikacyjne Backendu}{8}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Kryteria punktacji silnika oceny ryzyka}{8}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Przetwarzane identyfikatory zdarzeń Sysmon}{8}{subsection.6.3}%
+\contentsline {section}{\numberline {7}Napotkane błędy i sposoby ich rozwiązania}{9}{section.7}%
+\contentsline {section}{\numberline {8}Bezpieczeństwo, walidacja i architektura proaktywna}{11}{section.8}%
+\contentsline {section}{\numberline {9}Plan realizacji}{12}{section.9}%
+\contentsline {section}{\numberline {10}Wymagania środowiskowe}{12}{section.10}%
+\contentsline {section}{\numberline {11}Scenariusze testowe}{13}{section.11}%
+\contentsline {paragraph}{Weryfikacja na rzeczywistych plikach binarnych:}{13}{section*.2}%
+\contentsline {section}{\numberline {12}Podział obowiązków w zespole}{13}{section.12}%
+\contentsline {section}{\numberline {13}Podsumowanie i osiągnięte rezultaty}{14}{section.13}%
+\contentsline {subsection}{\numberline {13.1}Zakres i ograniczenia bieżącej wersji}{14}{subsection.13.1}%
