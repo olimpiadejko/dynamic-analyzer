@@ -7,6 +7,8 @@
 \usepackage{amsmath}
 \usepackage{hyperref} 
 \usepackage{xcolor}
+\usepackage{makeidx}
+\makeindex
 
 \usepackage{booktabs}
 \usepackage{tabularx}
@@ -19,7 +21,6 @@
 \usepackage{float}
 \usetikzlibrary{positioning, arrows.meta, shapes.geometric, fit}
 
-\hyphenpenalty=10000 % wyłącza dzielenie wyrazów na końcu linii
 
 \title{\textbf{Dynamic analyzer}}
 \author{Olimpia Dejko \\ Natalia Bardadyn }
@@ -56,10 +57,12 @@ Zaimplementowane funkcjonalności aplikacji:
 \item \textbf{Uruchomienie analizy:} rozpoczęcie kontrolowanego wykonania wybranego programu. 
 \item \textbf{Obliczanie sum kontrolnych:} Automatyczne generowanie unikalnych kryptograficznych identyfikatorów pliku w standardzie MD5 oraz SHA-256.
 \item \textbf{Monitorowanie plików:} wykrywanie wybranych operacji, takich jak tworzenie i modyfikowanie plików w obserwowanym katalogu. 
-\item \textbf{Inspekcja struktury PE (Portable Executable):} Odczyt nagłówków, liczby sekcji oraz daty kompilacji pliku za pomocą biblioteki \texttt{pefile}.
+\item \textbf{Inspekcja struktury PE (Portable Executable):} Odczyt nagłówków, liczby sekcji oraz daty kompilacji pliku za pomocą biblioteki \texttt{pefile} \cite{saini2014}.
+\index{Pliki PE}
 \item \textbf{Monitorowanie procesów:} zbieranie podstawowych informacji o analizowanym procesie oraz wybranych procesach potomnych. 
 \item \textbf{Monitorowanie sieci:} rejestrowanie kontrolowanych połączeń sieciowych wykonywanych przez program testowy. 
-\item \textbf{Analiza entropii Shannona:} Matematyczne badanie rozkładu bajtów w sekcjach pliku w zakresie od $0.0$ do $8.0$ w celu wykrycia upakowania, zaciemnienia lub szyfrowania kodu (próg alarmowy $H(X) > 7.2$).
+\item \textbf{Analiza entropii Shannona:} Matematyczne badanie rozkładu bajtów w sekcjach pliku w zakresie od $0.0$ do $8.0$ w celu wykrycia upakowania, zaciemnienia lub szyfrowania kodu \cite{shannon1948} (próg alarmowy $H(X) > 7.2$).
+\index{Entropia Shannona}
 
 \begin{equation}
     H(X) = -\sum_{i=1}^{n} P(x_i) \log_2 P(x_i)
@@ -73,14 +76,27 @@ Gdzie poszczególne symbole występujące we wzorze \eqref{eq:entropia} oznaczaj
     \item \textbf{$\log_2$} – logarytm o podstawie 2, który decyduje o tym, że wynik wyrażony jest w bitach.
 \end{itemize}
 
+\item \textbf{Obliczanie prawdopodobieństwa:} Prawdopodobieństwo wystąpienia bajtu o wartości $x_i$ obliczane jest według wzoru: \eqref{eq:prawdopodobienstwo}:
+\begin{equation}
+    P(x_i) = \frac{f_i}{N}
+    \label{eq:prawdopodobienstwo}
+\end{equation}
+gdzie:
+\begin{itemize}
+    \item $f_i$ – liczba wystąpień bajtu o wartości $x_i$ w analizowanej sekcji.
+    \item $N$ – całkowita liczba bajtów w analizowanej sekcji.
+\end{itemize}
+
 \item \textbf{Kategoryzacja i detekcja niebezpiecznych API:} Skanowanie tabeli importów pod kątem obecności funkcji wysokiego ryzyka (np. iniekcje kodu takie jak \texttt{VirtualAlloc}, \texttt{CreateRemoteThread}, \texttt{LoadLibraryW}).
 \item \textbf{Hybrydowa ocena ryzyka (Risk Scoring Engine):} Algorytm agregujący punkty zagrożenia zarówno z analizy statycznej (entropia, podejrzane API, ciągi IOC, anomalie nagłówka PE), jak i dynamicznej (wstrzykiwanie wątków, dostęp do LSASS, modyfikacje rejestru, zapytania DNS) oraz klasyfikujący próbkę do jednego z trzech poziomów: \textit{Niskie} ($0\text{--}3$ pkt), \textit{Średnie} ($4\text{--}6$ pkt) lub \textit{Wysokie} ($\ge 7$ pkt).
+\index{Ocena ryzyka}
 \item \textbf{Kontrolowane uruchomienie w piaskownicy VM z mechanizmem Timeout:} Przywracanie czystego stanu maszyny wirtualnej ze snapshotu (\texttt{CzystyStan\_Sysmon}), przesłanie próbki przez \texttt{VBoxManage guestcontrol} oraz jej izolowane uruchomienie na określony przez użytkownika czas (domyślnie 5 sekund, zakres 1--60 s) przed twardym wyłączeniem maszyny (\texttt{poweroff}).
 \item \textbf{Prezentacja wyników i wizualizacja:} Interaktywna tabela zdarzeń z podziałem na kategorie (\textit{Pliki}, \textit{Procesy}, \textit{Sieć}, \textit{Zasoby}) oraz nowoczesna, kolorowa karta oceny ryzyka w interfejsie.
 \item \textbf{Generowanie raportu:} przygotowanie podsumowania przeprowadzonej analizy.   
 \item \textbf{Ekstrakcja wskaźników kompromitacji (IOC / Strings):} Skanowanie zawartości binarnej pliku wyrażeniami regularnymi w celu wykrycia zakodowanych adresów URL, adresów IP oraz sygnatur złośliwych zachowań (np. \texttt{vssadmin}, \texttt{bcdedit}, komendy PowerShell Base64, wykrywanie debuggera \texttt{IsDebuggerPresent} oraz wykrywanie środowisk wirtualnych \texttt{VBoxGuest}/\texttt{VMware}).
 \item \textbf{Weryfikacja podpisu cyfrowego i anomalii kompilacji:} Sprawdzanie obecności wpisu \textit{Authenticode} (obniżającego punktację ryzyka, bez pełnej walidacji kryptograficznej podpisu), detekcja fałszowania daty kompilacji (\textit{Timestomping} -- daty z przyszłości lub sprzed 1990 r.) oraz wykrywanie sekcji o zerowym rozmiarze na dysku i niezerowym w pamięci RAM (\texttt{SizeOfRawData == 0}).
 \item \textbf{Korelacja drzewa procesów w Sysmon:} Śledzenie nie tylko głównego pliku wykonywalnego, ale również wszystkich procesów potomnych poprzez rekurencyjne powiązanie identyfikatorów \texttt{ProcessGuid} oraz \texttt{ParentProcessGuid}.
+\index{Sysmon}
 \item \textbf{Eksport raportów do PDF oraz historia analiz:} Automatyczne renderowanie profesjonalnego raportu w formacie A4 (PDF) z zachowaniem stylów CSS przy użyciu silnika Chromium (\texttt{Playwright}) oraz trwały zapis ostatnich 50 analiz w pliku \texttt{history.json}.
 \item \textbf{Panel konfiguracji użytkownika:} Możliwość dostosowania czasu obserwacji w piaskownicy, własnej listy monitorowanych funkcji API, automatycznego usuwania próbek, automatycznego pobierania raportu PDF oraz powiadomień dźwiękowych (Web Audio API) zapisywanych w \texttt{localStorage}.   
 \end{enumerate}
@@ -123,8 +139,10 @@ Opis modelu klient-serwer, na którym opiera się aplikacja:
 \item Odbiór i walidacja pliku (rozszerzenie .exe, limit 150 MB).   
 \item Zapis tymczasowy w folderze /uploads pod unikalną nazwą UUID.   
 \item Analiza statyczna: obliczenie MD5 i SHA-256.   Inspekcja struktury PE: odczyt nagłówka, daty kompilacji, wyliczenie entropii dla każdej sekcji, kategoryzacja importów DLL/API.   
+\index{Analiza!statyczna}
 \item Obliczenie punktacji ryzyka i przypisanie etykiety słownej.   
-\item \textbf{Analiza dynamiczna w piaskownicy:} Przywrócenie snapshotu maszyny wirtualnej \texttt{MiniSandbox-Windows}, skopiowanie pliku do katalogu \texttt{C:\textbackslash Temp\textbackslash} w systemie gościa, uruchomienie próbki na czas \texttt{timeout}, a następnie eksport i pobranie logów Sysmon w formacie JSON. 
+\item \textbf{Analiza dynamiczna w piaskownicy:} Przywrócenie snapshotu maszyny wirtualnej \texttt{MiniSandbox-Windows}, skopiowanie pliku do katalogu \texttt{C:\textbackslash Temp\textbackslash} w systemie gościa, uruchomienie próbki na czas \texttt{timeout}, a następnie eksport i pobranie logów Sysmon w formacie JSON.
+\index{Analiza!dynamiczna}
 \item Zwrócenie odpowiedzi JSON zawierającej listę zdarzeń (events) oraz poziom ryzyka (\texttt{risk\_level}) do frontendu.  
 \end{enumerate}
 \item \textbf{Frontend (HTML/CSS/JavaScript):} Odpowiada za interakcję z użytkownikiem, obsługę przeciągania plików (drag-and-drop), dynamiczne renderowanie tabeli zdarzeń, filtrowanie za pomocą zakładek oraz wizualizację postępu analizy.
@@ -493,7 +511,8 @@ Opis mechanizmów chroniących aplikację i serwer przed niepożądanym zachowan
 \item \textbf{Walidacja rozszerzeń i typów:} Restrykcyjne sprawdzenie, czy przesyłany plik posiada rozszerzenie .exe zarówno po stronie klienta, jak i serwera.
 \item \textbf{Ochrona przed Path Traversal i kolizjami nazw:} Zastosowanie losowych identyfikatorów UUID do nadawania nazw plikom w folderze roboczym serwera, co uniezależnia system od znaków specjalnych i spacji w oryginalnej nazwie pliku.
 \item \textbf{Kontrola rozmiaru danych:} Wprowadzenie twardego limitu rozmiaru pliku (maksymalnie 150 MB), zapobiegającego wyczerpaniu pamięci RAM serwera.
-\item \textbf{Izolacja środowiska analitycznego:} Wykorzystanie maszyny wirtualnej Oracle VM VirtualBox z systemem Windows do uruchamiania badanych plików poza głównym systemem operacyjnym komputera hosta.
+\item \textbf{Izolacja środowiska analitycznego:} Wykorzystanie maszyny wirtualnej Oracle VM VirtualBox z systemem Windows do uruchamiania badanych plików poza głównym systemem operacyjnym komputera hosta \cite{sikorski2012}.
+\index{Maszyna wirtualna}
 \item \textbf{Kontrola komunikacji host--gość:} Wykorzystanie mechanizmu Guest Control do kontrolowanego przesyłania plików pomiędzy komputerem hosta a maszyną wirtualną.
 \item \textbf{Ograniczenie dostępu do zasobów hosta:} Odpowiednia konfiguracja maszyny wirtualnej, obejmująca ograniczenie dostępu do sieci, schowka współdzielonego oraz folderów współdzielonych, w celu zmniejszenia ryzyka niepożądanego oddziaływania badanej próbki na system hosta.
 \item \textbf{Bezpieczne generowanie szablonu raportu:} Zastosowanie funkcji \texttt{html.escape} przy wstawianiu danych z analizy do szablonu HTML przed konwersją do PDF, co ogranicza ryzyko wstrzyknięcia kodu znacznikowego przez nazwy plików lub komunikaty zdarzeń.
@@ -537,8 +556,8 @@ Działanie aplikacji weryfikowano w scenariuszach obejmujących trzy poziomy kla
 \item \textbf{Scenariusz 5 -- Historia analiz (\texttt{history.json}) oraz eksport raportu PDF:} Sprawdzenie zapisu zakończonej analizy w historii (z ograniczeniem do $50$ najnowszych wpisów), odczytu listy przez \texttt{GET /api/history}, czyszczenia przez \texttt{DELETE /api/history} oraz pobrania wygenerowanego w \texttt{Playwright} dokumentu \texttt{raport\_<nazwa>\_<id>.pdf} z endpointu \texttt{GET /api/report/\{id\}}.
 \end{enumerate}
 
-\begin{table}[htbp]
 Zestawienie scenariuszy testowych, warunków ich przeprowadzenia oraz oczekiwanych rezultatów przedstawiono w tabeli \ref{tab:scenariusze}.
+\begin{table}[htbp]
 \centering
 \renewcommand{\arraystretch}{1.35}
 \setlength{\tabcolsep}{7pt}
@@ -593,5 +612,14 @@ Aplikacja ma charakter badawczo-demonstracyjny i wiąże się z kilkoma praktycz
 \item Poprawne działanie etapu dynamicznego zależy od gotowości usług \textit{VirtualBox Guest Additions}, poprawności snapshotu \texttt{CzystyStan\_Sysmon} oraz dostępności skryptu \texttt{Export-Sysmon.ps1} wewnątrz maszyny wirtualnej.
 \item Algorytm oceny ryzyka opiera się na ustalonych regułach heurystycznych i progach punktowych, dlatego wymaga interpretacji analitycznej przy nietypowych lub złożonych próbkach.
 \end{itemize}
+
+\newpage
+\addcontentsline{toc}{section}{Bibliografia}
+\bibliographystyle{plain}
+\bibliography{bibliografia}
+
+\newpage
+\addcontentsline{toc}{section}{\indexname}
+\printindex
 
 \end{document}
