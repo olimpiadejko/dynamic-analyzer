@@ -1,30 +1,53 @@
-\documentclass{article}
+\documentclass[11pt,a4paper]{article}
 
 \usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
 \usepackage{polski}
-\selecthyphenation{polish}
 
+\PassOptionsToPackage{hyphens}{url}
 \usepackage{amsmath}
-\usepackage{hyperref} 
 \usepackage{xcolor}
-\usepackage{makeidx}
-\makeindex
-
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{ragged2e}
 \newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
 \newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+
 \usepackage[a4paper, margin=2.5cm]{geometry}
 \usepackage{tikz}
 \usepackage{float}
+\usepackage{graphicx}
 \usetikzlibrary{positioning, arrows.meta, shapes.geometric, fit}
 
+\usepackage{makeidx}
+\makeindex
+
+% Ograniczenie wdów i sierot
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+
+\usepackage{listings}
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{black!30},
+    backgroundcolor=\color{black!3},
+    captionpos=b,
+    numbers=left,
+    numberstyle=\tiny\color{black!50},
+    xleftmargin=2em,
+    framexleftmargin=1.5em
+}
+
+
+\usepackage[colorlinks=true, linkcolor=blue!60!black, citecolor=blue!60!black, urlcolor=blue!60!black]{hyperref}
 
 \title{\textbf{Dynamic analyzer}}
-\author{Olimpia Dejko \\ Natalia Bardadyn }
-\date{semestr 5 2026}
+\author{Olimpia Dejko \\ Natalia Bardadyn}
+\date{semestr 5, 2026}
 
 \begin{document}
 \maketitle
@@ -70,21 +93,21 @@ Zaimplementowane funkcjonalności aplikacji:
 \end{equation}
 Gdzie poszczególne symbole występujące we wzorze \eqref{eq:entropia} oznaczają:
 \begin{itemize}
-    \item \textbf{$H(X)$} – całkowita wartość entropii danej sekcji, wyrażana w skali od $0.0$ do $8.0$. Wartości powyżej $7.2$ wskazują na wysokie prawdopodobieństwo wystąpienia kodu spakowanego lub zaszyfrowanego.
-    \item \textbf{$n$} – liczba możliwych stanów dyskretnych (w przypadku analizy bajtowej pliku $n = 256$, ponieważ bajt może przyjmować wartości od $0$ do $255$).
-    \item \textbf{$P(x_i)$} – prawdopodobieństwo wystąpienia $i$-tego bajtu (o wartości $x_i$) w badanej sekcji. Oblicza się je jako stosunek liczby wystąpień danego bajtu do całkowitej liczby bajtów w tej sekcji.
-    \item \textbf{$\log_2$} – logarytm o podstawie 2, który decyduje o tym, że wynik wyrażony jest w bitach.
+    \item $H(X)$ -- całkowita wartość entropii danej sekcji, wyrażana w~skali od $0.0$ do $8.0$. Wartości powyżej $7.2$ wskazują na wysokie prawdopodobieństwo wystąpienia kodu spakowanego lub zaszyfrowanego.
+    \item $n$ -- liczba możliwych stanów dyskretnych (w~przypadku analizy bajtowej pliku $n = 256$, ponieważ bajt może przyjmować wartości od $0$ do $255$).
+    \item $P(x_i)$ -- prawdopodobieństwo wystąpienia $i$-tego bajtu (o~wartości $x_i$) w~badanej sekcji. Oblicza się je jako stosunek liczby wystąpień danego bajtu do całkowitej liczby bajtów w~tej sekcji.
+    \item $\log_2$ -- logarytm o~podstawie $2$, który decyduje o~tym, że wynik wyrażony jest w~bitach.
 \end{itemize}
 
-\item \textbf{Obliczanie prawdopodobieństwa:} Prawdopodobieństwo wystąpienia bajtu o wartości $x_i$ obliczane jest według wzoru: \eqref{eq:prawdopodobienstwo}:
+\item \textbf{Obliczanie prawdopodobieństwa:} Prawdopodobieństwo wystąpienia bajtu o~wartości $x_i$ obliczane jest według wzoru \eqref{eq:prawdopodobienstwo}:
 \begin{equation}
     P(x_i) = \frac{f_i}{N}
     \label{eq:prawdopodobienstwo}
 \end{equation}
 gdzie:
 \begin{itemize}
-    \item $f_i$ – liczba wystąpień bajtu o wartości $x_i$ w analizowanej sekcji.
-    \item $N$ – całkowita liczba bajtów w analizowanej sekcji.
+    \item $f_i$ -- liczba wystąpień bajtu o~wartości $x_i$ w~analizowanej sekcji,
+    \item $N$ -- całkowita liczba bajtów w~analizowanej sekcji.
 \end{itemize}
 
 \item \textbf{Kategoryzacja i detekcja niebezpiecznych API:} Skanowanie tabeli importów pod kątem obecności funkcji wysokiego ryzyka (np. iniekcje kodu takie jak \texttt{VirtualAlloc}, \texttt{CreateRemoteThread}, \texttt{LoadLibraryW}).
@@ -100,6 +123,14 @@ gdzie:
 \item \textbf{Eksport raportów do PDF oraz historia analiz:} Automatyczne renderowanie profesjonalnego raportu w formacie A4 (PDF) z zachowaniem stylów CSS przy użyciu silnika Chromium (\texttt{Playwright}) oraz trwały zapis ostatnich 50 analiz w pliku \texttt{history.json}.
 \item \textbf{Panel konfiguracji użytkownika:} Możliwość dostosowania czasu obserwacji w piaskownicy, własnej listy monitorowanych funkcji API, automatycznego usuwania próbek, automatycznego pobierania raportu PDF oraz powiadomień dźwiękowych (Web Audio API) zapisywanych w \texttt{localStorage}.   
 \end{enumerate}
+\vspace{2ex}
+Widok głównego ekranu aplikacji internetowej, umożliwiającego przesyłanie pliku wykonywalnego oraz filtrowanie zarejestrowanych zdarzeń według kategorii, przedstawiono na rysunku \ref{fig:interfejs-glowny}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{strona_glowna.png}
+    \caption{Główny interfejs użytkownika aplikacji Mini Dynamic Analyzer}
+    \label{fig:interfejs-glowny}
+\end{figure}
 
 \newpage
 \section{Technologie}
@@ -120,8 +151,10 @@ W realizacji projektu wykorzystano następujący stos technologiczny:
 \item \textbf{Oracle VM VirtualBox} - oprogramowanie do tworzenia
 i uruchamiania maszyn wirtualnych, wykorzystywane do przygotowania
 odizolowanego środowiska Windows na potrzeby analizy dynamicznej.
+\index{Piaskownica!VirtualBox}
 \item \textbf{VBoxManage} - narzędzie wiersza poleceń VirtualBox, umożliwiające automatyzację zarządzania maszyną wirtualną, w tym sprawdzanie jej stanu, uruchamianie i zamykanie.
 \item \textbf{Sysmon} - narzędzie systemowe firmy Microsoft służące do rejestrowania wybranych zdarzeń systemowych w środowisku Windows. Zebrane zdarzenia będą wykorzystywane podczas analizy dynamicznej.
+\index{Piaskownica!Sysmon}
 \item \textbf{Playwright (Chromium Headless)} - biblioteka automatyzacji przeglądarki wykorzystywana po stronie serwera do konwersji wygenerowanego raportu HTML/CSS bezpośrednio do pliku PDF w formacie A4.
 \item \textbf{Wyrażenia regularne (\texttt{re}) i \texttt{json}} - moduły Pythona służące do statycznej ekstrakcji wskaźników IOC z plików binarnych oraz trwałej serializacji historii analiz.
 \item \textbf{Web Audio API oraz \texttt{localStorage}} - mechanizmy przeglądarkowe wykorzystywane we frontendzie do syntezy sygnałów dźwiękowych po zakończeniu skanowania oraz lokalnego przechowywania ustawień użytkownika.
@@ -433,6 +466,64 @@ Podczas analizy dynamicznej moduł backendu filtruje zdarzenia powiązane z anal
 \item \textbf{Event ID 23, 26} -- usunięcie pliku w systemie gościa.
 \end{itemize}
 
+\subsection{Historia analiz oraz ustawienia użytkownika}
+\label{sec:historia_ustawienia}
+Aplikacja łączy trwałe przechowywanie wyników skanowania po stronie serwera z~lokalną konfiguracją środowiska pracy w~przeglądarce użytkownika. Zakończone analizy są zapisywane w~pliku \texttt{backend/history.json} (z~ograniczeniem do $50$ najnowszych rekordów) i~udostępniane przez endpointy \texttt{GET /api/history} oraz \texttt{DELETE /api/history}, natomiast preferencje interfejsu oraz parametry skanowania są utrwalane w~\texttt{localStorage}.
+
+\index{Historia analiz!history.json}
+\index{Ustawienia!localStorage}
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{1.35}
+\setlength{\tabcolsep}{7pt}
+\begin{tabularx}{\textwidth}{L{3.2cm} L{2.8cm} Y}
+\toprule
+\textbf{Parametr / opcja} & \textbf{Miejsce zapisu} & \textbf{Rola w systemie} \\
+\midrule
+Czas obserwacji (\texttt{timeout}) &
+\texttt{localStorage} / żądanie \texttt{/api/analyze} &
+Określa czas działania próbki w~piaskownicy VM (domyślnie $5$~s, zakres $1\text{--}60$~s). \\
+\addlinespace[4pt]
+Własne funkcje API (\texttt{custom\_apis}) &
+\texttt{localStorage} / żądanie \texttt{/api/analyze} &
+Pozwala wskazać dodatkowe nazwy funkcji API monitorowanych podczas analizy statycznej. \\
+\addlinespace[4pt]
+Automatyczne usuwanie (\texttt{autodelete}) &
+\texttt{localStorage} / żądanie \texttt{/api/analyze} &
+Steruje usuwaniem przesłanego pliku tymczasowego z~katalogu \texttt{uploads/} po analizie. \\
+\addlinespace[4pt]
+Automatyczny PDF i~dźwięk &
+\texttt{localStorage} (frontend) &
+Uruchamia pobieranie raportu PDF oraz syntezę powiadomień dźwiękowych przez Web Audio API po zakończeniu skanowania. \\
+\addlinespace[4pt]
+Rekordy historii (\texttt{history.json}) &
+Plik \texttt{backend/history.json} &
+Przechowuje ID analizy, nazwę pliku, znacznik czasu, rozmiar, wynik punktowy, poziom ryzyka oraz listę zdarzeń (maks. $50$ wpisów). \\
+\bottomrule
+\end{tabularx}
+\caption{Zestawienie ustawień użytkownika oraz danych zapisywanych w historii analiz}
+\label{tab:historia_ustawienia}
+\end{table}
+\vspace{2ex}
+Panel konfiguracji po stronie interfejsu użytkownika, pozwalający na dostosowanie parametrów skanowania i powiadomień, zaprezentowano na rysunku \ref{fig:ustawienia-analizatora}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{ustawienia.png}
+    \caption{Okno konfiguracji parametrów pracy analizatora w interfejsie webowym}
+    \label{fig:ustawienia-analizatora}
+\end{figure}
+
+Przykładowy widok okna modalnego historii analiz, zawierającego wykaz ostatnich skanowań wraz z oszacowanym poziomem ryzyka oraz możliwością pobrania raportu PDF, przedstawiono na rysunku \ref{fig:historia-analiz}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{historia.png}
+    \caption{Okno historii analiz prezentujące wyniki dla przetestowanych plików narzędziowych}
+    \label{fig:historia-analiz}
+\end{figure}
+
 \vspace{2ex}
 \section{Napotkane błędy i sposoby ich rozwiązania}
 \label{sec:bledy}
@@ -493,6 +584,10 @@ Podczas tworzenia aplikacji napotkano szereg problemów związanych z walidacją
 \item \textbf{Brak bezpośredniego eksportu raportów do PDF na wczesnym etapie prac}\\
 \textbf{Opis:} Raport opierał się początkowo na szablonie HTML z przyciskami \texttt{window.print()} (\texttt{report\_template.html}), co wymagało ręcznego zapisywania pliku z okna przeglądarki i utrudniało pobieranie.\\
 \textbf{Rozwiązanie:} Dodano serwerowe renderowanie szablonu \texttt{report\_template.html} do pliku PDF w formacie A4 przez \texttt{Playwright} w endpoincie \texttt{GET /api/report/\{analysis\_id\}} (\texttt{raport\_<nazwa>\_<id>.pdf}).
+
+\item \textbf{Synchronizacja ustawień użytkownika oraz limitowanie rozmiaru \texttt{history.json}}\\
+\textbf{Opis:} Przy wielokrotnych analizach plik historii mógł rosnąć bez ograniczenia, a zmiana preferencji w~panelu ustawień wymagała spójnego przekazywania parametrów do żądań analizy i~odświeżania widoku.\\
+\textbf{Rozwiązanie:} Wprowadzono trwały zapis ustawień w~\texttt{localStorage} po stronie klienta, przekazywanie wybranych parametrów do endpointu \texttt{/api/analyze} oraz automatyczne przycinanie listy w~\texttt{history.json} do $50$ najnowszych wpisów.
 
 \item \textbf{Konflikt pętli zdarzeń \texttt{asyncio} podczas generowania PDF w systemie Windows}\\
 \textbf{Opis:} Wywołanie \texttt{async\_playwright} bezpośrednio wewnątrz endpointów FastAPI na Windows kończyło się błędem serwera (\textit{Internal Server Error} / \texttt{NotImplementedError}) z powodu ograniczeń pętli zdarzeń dla podprocesów przeglądarki.\\
@@ -557,7 +652,10 @@ Działanie aplikacji weryfikowano w scenariuszach obejmujących trzy poziomy kla
 \end{enumerate}
 
 Zestawienie scenariuszy testowych, warunków ich przeprowadzenia oraz oczekiwanych rezultatów przedstawiono w tabeli \ref{tab:scenariusze}.
-\begin{table}[htbp]
+\\
+Przykładowe zestawienie uzyskanych wyników w interfejsie użytkownika widoczne jest na rysunku \ref{fig:historia-analiz}.
+
+\begin{table}[H]
 \centering
 \renewcommand{\arraystretch}{1.35}
 \setlength{\tabcolsep}{7pt}
@@ -614,11 +712,13 @@ Aplikacja ma charakter badawczo-demonstracyjny i wiąże się z kilkoma praktycz
 \end{itemize}
 
 \newpage
+\phantomsection
 \addcontentsline{toc}{section}{Bibliografia}
 \bibliographystyle{plain}
 \bibliography{bibliografia}
 
 \newpage
+\phantomsection
 \addcontentsline{toc}{section}{\indexname}
 \printindex
 

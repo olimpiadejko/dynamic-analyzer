@@ -1,0 +1,22 @@
+\begin{thebibliography}{1}
+
+\bibitem{saini2014}
+Ashish Saini, Ekta Gandotra, Divya Bansal, and Sanjeev Sofat.
+\newblock Classification of pe files using static analysis.
+\newblock In {\em Proceedings of the 7th International Conference on Security
+  of Information and Networks}, pages 429--433, 2014.
+\newblock DOI: \url{https://doi.org/10.1145/2659651.2659679}.
+
+\bibitem{shannon1948}
+Claude~E. Shannon.
+\newblock A mathematical theory of communication.
+\newblock {\em The Bell System Technical Journal}, 27(3):379--423, 1948.
+\newblock DOI: \url{https://doi.org/10.1002/j.1538-7305.1948.tb01338.x}.
+
+\bibitem{sikorski2012}
+Michael Sikorski and Andrew Honig.
+\newblock {\em Practical Malware Analysis: The Hands-On Guide to Dissecting
+  Malicious Software}.
+\newblock No Starch Press, San Francisco, 2012.
+
+\end{thebibliography}

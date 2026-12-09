@@ -1,0 +1,40 @@
+\begin{theindex}
+
+  \item Analiza
+    \subitem dynamiczna, \hyperpage{6}
+    \subitem statyczna, \hyperpage{6}
+
+  \indexspace
+
+  \item Entropia Shannona, \hyperpage{3}
+
+  \indexspace
+
+  \item Historia analiz
+    \subitem history.json, \hyperpage{11}
+
+  \indexspace
+
+  \item Maszyna wirtualna, \hyperpage{15}
+
+  \indexspace
+
+  \item Ocena ryzyka, \hyperpage{3}
+
+  \indexspace
+
+  \item Piaskownica
+    \subitem Sysmon, \hyperpage{5}
+    \subitem VirtualBox, \hyperpage{5}
+  \item Pliki PE, \hyperpage{2}
+
+  \indexspace
+
+  \item Sysmon, \hyperpage{4}
+
+  \indexspace
+
+  \item Ustawienia
+    \subitem localStorage, \hyperpage{11}
+
+\end{theindex}
