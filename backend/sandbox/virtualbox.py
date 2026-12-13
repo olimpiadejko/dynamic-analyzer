@@ -83,11 +83,18 @@ def run_vbox_command(*args: str) -> str:
         ) from exc
 
 
-def wait_for_guest_additions(timeout: int = 60) -> bool:
+def wait_for_guest_additions(timeout: int = 150) -> bool:
     """Czeka, aż Windows i Guest Additions będą gotowe na polecenia."""
     deadline = time.monotonic() + timeout
+    last_error = None
 
     while time.monotonic() < deadline:
+        state = get_vm_state()
+        if state != "running":
+            raise VirtualBoxError(
+                f"Maszyna wirtualna przestała działać podczas oczekiwania na Guest Additions (stan: {state})."
+            )
+
         try:
             run_vbox_command(
                 "guestcontrol", VM_NAME, "run",
@@ -98,18 +105,15 @@ def wait_for_guest_additions(timeout: int = 60) -> bool:
             )
             return True
 
-        except VirtualBoxTimeoutError:
-            time.sleep(2)
-
-        except VirtualBoxCommandError:
-            # Błąd polecenia może być przejściowy podczas uruchamiania Windows.
-            time.sleep(2)
+        except (VirtualBoxTimeoutError, VirtualBoxCommandError) as exc:
+            last_error = exc
+            time.sleep(3)
 
         except VirtualBoxError:
             raise
 
     raise VirtualBoxError(
-        "Usługi Guest Additions w VM nie uruchomiły się w wyznaczonym czasie."
+        f"Usługi Guest Additions w VM nie uruchomiły się w wyznaczonym czasie ({timeout}s). Ostatni błąd: {last_error}"
     )
 
 
@@ -120,8 +124,18 @@ def copy_file_to_guest(host_path: str, guest_path: str = "C:\\Temp"):
     if not source.is_file():
         raise FileNotFoundError(f"Nie znaleziono pliku: {host_path}")
 
-    wait_for_guest_additions(timeout=60)
+    wait_for_guest_additions(timeout=150)
     clean_guest_dir = guest_path.rstrip("\\/") or "C:\\Temp"
+
+    # Upewniamy się, że katalog docelowy w gościu istnieje
+    run_vbox_command(
+        "guestcontrol", VM_NAME, "run",
+        "--username", GUEST_USER,
+        "--password", GUEST_PASS,
+        "--exe", "C:\\Windows\\System32\\cmd.exe",
+        "--", "cmd.exe", "/c", f'if not exist "{clean_guest_dir}" mkdir "{clean_guest_dir}"',
+    )
+
     guest_target_file = f"{clean_guest_dir}\\{source.name}"
 
     run_vbox_command(

@@ -23,6 +23,7 @@ from backend.sandbox.virtualbox import (
 from starlette.concurrency import run_in_threadpool
 from playwright.sync_api import sync_playwright
 
+
 def render_pdf_sync(html_content: str) -> bytes:
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -35,6 +36,7 @@ def render_pdf_sync(html_content: str) -> bytes:
         )
         browser.close()
         return pdf_bytes
+
 
 app = FastAPI(title="Mini Dynamic Analyzer", version="1.2")
 
@@ -124,7 +126,7 @@ def extract_iocs_from_binary(data: bytes) -> dict:
     for ip_bytes in raw_ips:
         ip_str = ip_bytes.decode("ascii", errors="ignore")
         parts = [int(p) for p in ip_str.split(".")]
-        # Pomijamy 0.x.x.x, 127.x.x.x, 10.x.x.x, 192.168.x.x, 224+, kończące się na .0 oraz typowe OID (np. 1.3.6.1, 2.16.840.1, 4.1.311.x)
+        # Pomijamy 0.x.x.x, 127.x.x.x, 10.x.x.x, 192.168.x.x, 224+, kończące się na .0 oraz typowe OID
         if parts[0] in (0, 1, 2, 4, 6, 10, 16, 127) or parts[0] >= 224:
             continue
         if parts[0] == 192 and parts[1] == 168:
@@ -196,10 +198,22 @@ async def analyze_file(
         events = []
         current_time = datetime.now().strftime("%H:%M:%S")
         risk_score = 0
+        dynamic_status = "not_run"
 
         # 1. Hashowanie
         md5_hash = hashlib.md5(content).hexdigest()
         sha256_hash = hashlib.sha256(content).hexdigest()
+
+        static_summary = {
+            "md5": md5_hash,
+            "sha256": sha256_hash,
+            "sections_count": None,
+            "imports_count": None,
+            "authenticode": "Nieznany",
+            "urls_count": 0,
+            "ips_count": 0,
+            "suspicious_behaviors_count": 0,
+        }
 
         events.append({
             "time": current_time,
@@ -214,6 +228,10 @@ async def analyze_file(
 
         # 2. Analiza statyczna PE + ekstrakcja IOC (Strings)
         iocs = extract_iocs_from_binary(content)
+        static_summary["urls_count"] = len(iocs["urls"])
+        static_summary["ips_count"] = len(iocs["ips"])
+        static_summary["suspicious_behaviors_count"] = len(iocs["behaviors"])
+
         if iocs["urls"]:
             risk_score += 2
             events.append({
@@ -241,6 +259,7 @@ async def analyze_file(
             pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY['IMAGE_DIRECTORY_ENTRY_IMPORT']])
 
             sections_count = len(pe.sections) if hasattr(pe, 'sections') else 0
+            static_summary["sections_count"] = sections_count
 
             # Sprawdzenie anomalii daty kompilacji (Timestomping)
             if hasattr(pe, 'FILE_HEADER') and hasattr(pe.FILE_HEADER, 'TimeDateStamp'):
@@ -258,12 +277,14 @@ async def analyze_file(
             sec_dir = pe.OPTIONAL_HEADER.DATA_DIRECTORY[pefile.DIRECTORY_ENTRY['IMAGE_DIRECTORY_ENTRY_SECURITY']]
             if sec_dir.VirtualAddress > 0 and sec_dir.Size > 0:
                 risk_score = max(0, risk_score - 3)
+                static_summary["authenticode"] = "Obecny katalog certyfikatu"
                 events.append({
                     "time": current_time,
                     "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
                     "type": "Plik"
                 })
             else:
+                static_summary["authenticode"] = "Brak"
                 events.append({
                     "time": current_time,
                     "message": "Brak podpisu cyfrowego w nagłówku PE.",
@@ -322,6 +343,8 @@ async def analyze_file(
                         if any(api in function_name.lower() for api in target_apis):
                             suspicious_imports.append(f"{dll_name}: {function_name}")
 
+            static_summary["imports_count"] = len(all_imports)
+
             if suspicious_imports:
                 risk_score += min(2, len(suspicious_imports) // 2)
                 sus_preview = ", ".join(suspicious_imports[:5])
@@ -345,21 +368,43 @@ async def analyze_file(
             })
 
         # 3. Analiza dynamiczna w piaskownicy VirtualBox
+        from backend.sandbox.virtualbox import (
+    restore_snapshot,
+    start_vm,
+    poweroff_vm,
+    get_vm_state,
+    wait_for_guest_additions,
+    copy_file_to_guest,
+    run_sample_in_guest,
+    export_and_fetch_sysmon_json
+)
         try:
+            dynamic_status = "running"
+            vm_state_before = get_vm_state()
             events.append({
                 "time": datetime.now().strftime("%H:%M:%S"),
-                "message": "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')...",
+                "message": (
+                    f"Stan VM przed przywróceniem: {vm_state_before}. "
+                    "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')..."
+                ),
                 "type": "Proces"
             })
 
-            if get_vm_state() != "poweroff":
+            if vm_state_before != "poweroff":
                 poweroff_vm()
 
             restore_snapshot("CzystyStan_Sysmon")
             start_vm()
 
+            events.append({
+                "time": datetime.now().strftime("%H:%M:%S"),
+                "message": "Oczekiwanie na uruchomienie usług Guest Additions wewnątrz maszyny wirtualnej...",
+                "type": "Proces"
+            })
+            wait_for_guest_additions(timeout=150)
+
             guest_exe = f"C:\\Temp\\{safe_filename}"
-            copy_file_to_guest(file_path, "C:\\Temp\\")
+            copy_file_to_guest(file_path, "C:\\Temp")
 
             events.append({
                 "time": datetime.now().strftime("%H:%M:%S"),
@@ -381,6 +426,7 @@ async def analyze_file(
                     if isinstance(sysmon_events, dict):
                         sysmon_events = [sysmon_events]
 
+                # Krok 1: znalezienie procesów bezpośrednio powiązanych z badaną próbką
                 for ev in sysmon_events:
                     ev_data = ev.get("Data") or ev.get("EventData") or {}
                     image = str(ev_data.get("Image", ""))
@@ -394,11 +440,17 @@ async def analyze_file(
                         if parent_guid and safe_filename.lower() in parent_image.lower():
                             tracked_guids.add(parent_guid)
 
-                for _ in range(2):
+                # Krok 2: pełne przejście drzewa procesów potomnych (aż do braku nowych GUID)
+                added_new = True
+                while added_new:
+                    added_new = False
                     for ev in sysmon_events:
                         ev_data = ev.get("Data") or ev.get("EventData") or {}
-                        if ev_data.get("ParentProcessGuid") in tracked_guids and ev_data.get("ProcessGuid"):
-                            tracked_guids.add(ev_data.get("ProcessGuid"))
+                        parent_guid = ev_data.get("ParentProcessGuid")
+                        proc_guid = ev_data.get("ProcessGuid")
+                        if parent_guid in tracked_guids and proc_guid and proc_guid not in tracked_guids:
+                            tracked_guids.add(proc_guid)
+                            added_new = True
 
                 for ev in sysmon_events:
                     ev_id = int(ev.get("EventId", 0))
@@ -421,7 +473,7 @@ async def analyze_file(
                     proc_name = os.path.basename(image) if image else "Nieznany proces"
 
                     if ev_id == 1:
-                        cmd_line = ev_data.get("CommandLine", "")
+                        cmd_line = str(ev_data.get("CommandLine", ""))
                         if any(lolbin in proc_name.lower() for lolbin in ("powershell.exe", "cmd.exe", "mshta.exe", "rundll32.exe", "regsvr32.exe")):
                             risk_score += 2
                         events.append({
@@ -448,11 +500,19 @@ async def analyze_file(
 
                     elif ev_id == 10:
                         target_img = os.path.basename(str(ev_data.get("TargetImage", "")))
+                        granted_access = str(ev_data.get("GrantedAccess", ""))
                         if "lsass.exe" in target_img.lower():
                             risk_score += 5
                             events.append({
                                 "time": now_s,
-                                "message": f"[Sysmon] Krytyczny dostęp do pamięci procesu LSASS przez {proc_name}!",
+                                "message": f"[Sysmon] Krytyczny dostęp do pamięci procesu LSASS przez {proc_name} (Access: {granted_access})!",
+                                "type": "Proces"
+                            })
+                        elif any(sys_proc in target_img.lower() for sys_proc in ("winlogon.exe", "csrss.exe", "services.exe", "svchost.exe")):
+                            risk_score += 2
+                            events.append({
+                                "time": now_s,
+                                "message": f"[Sysmon] Dostęp do procesu systemowego {target_img} przez {proc_name} (Access: {granted_access})",
                                 "type": "Proces"
                             })
 
@@ -480,10 +540,12 @@ async def analyze_file(
 
                     elif ev_id == 22:
                         risk_score += 1
-                        query_name = ev_data.get("QueryName", "")
+                        query_name = str(ev_data.get("QueryName", ""))
+                        query_results = str(ev_data.get("QueryResults", ""))
+                        results_part = f" -> {query_results[:100]}" if query_results else ""
                         events.append({
                             "time": now_s,
-                            "message": f"[Sysmon] Zapytanie DNS ({proc_name}): {query_name}",
+                            "message": f"[Sysmon] Zapytanie DNS ({proc_name}): {query_name}{results_part}",
                             "type": "Sieć"
                         })
 
@@ -495,6 +557,7 @@ async def analyze_file(
                             "type": "Plik"
                         })
 
+            dynamic_status = "completed"
             events.append({
                 "time": datetime.now().strftime("%H:%M:%S"),
                 "message": f"Analiza dynamiczna zakończona. Śledzone procesy w drzewie: {max(1, len(tracked_guids))}.",
@@ -502,6 +565,7 @@ async def analyze_file(
             })
 
         except Exception as box_err:
+            dynamic_status = "failed"
             events.append({
                 "time": datetime.now().strftime("%H:%M:%S"),
                 "message": f"Ostrzeżenie piaskownicy VM: {str(box_err)}",
@@ -531,6 +595,12 @@ async def analyze_file(
         })
 
         risk_level = calculate_risk_level(risk_score)
+        response_status = "completed" if dynamic_status == "completed" else "partial"
+        response_message = (
+            "Analiza hybrydowa zakończona pomyślnie"
+            if response_status == "completed"
+            else "Analiza częściowa — analiza statyczna zakończona, etap dynamiczny zgłosił ostrzeżenie"
+        )
 
         history_entry = {
             "id": str(uuid.uuid4())[:8],
@@ -538,16 +608,21 @@ async def analyze_file(
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "size_mb": round(len(content) / (1024 * 1024), 2),
             "risk_level": risk_level,
+            "risk_score": risk_score,
+            "dynamic_analysis_status": dynamic_status,
+            "static_analysis": static_summary,
             "events": events
         }
         ANALYSIS_HISTORY.insert(0, history_entry)
         save_history(ANALYSIS_HISTORY)
 
         return {
-            "status": "completed",
-            "message": "Analiza hybrydowa zakończona pomyślnie",
+            "status": response_status,
+            "message": response_message,
             "id": history_entry["id"],
             "risk_level": risk_level,
+            "risk_score": risk_score,
+            "dynamic_analysis_status": dynamic_status,
             "filename": file.filename,
             "size_bytes": len(content),
             "events": events
@@ -592,40 +667,71 @@ async def download_report(analysis_id: str):
     with open(template_path, "r", encoding="utf-8") as f:
         template_content = f.read()
 
-    events_rows = ""
-    for e in target['events']:
+    sysmon_rows = ""
+    other_events_rows = ""
+
+    for e in target["events"]:
         tag_class = "tag-process"
-        if e['type'] == "Plik":
+        if e["type"] == "Plik":
             tag_class = "tag-file"
-        elif e['type'] == "Sieć":
+        elif e["type"] == "Sieć":
             tag_class = "tag-network"
-        elif e['type'] == "Zasoby":
+        elif e["type"] == "Zasoby":
             tag_class = "tag-resources"
 
-        safe_msg = html.escape(str(e['message']))
-        events_rows += (
+        msg_str = str(e["message"])
+        row_html = (
             f"<tr>"
             f"<td>{html.escape(str(e['time']))}</td>"
-            f"<td>{safe_msg}</td>"
+            f"<td>{html.escape(msg_str)}</td>"
             f"<td><span class='tag {tag_class}'>{html.escape(str(e['type']))}</span></td>"
             f"</tr>"
         )
+        if msg_str.startswith("[Sysmon]"):
+            sysmon_rows += row_html
+        else:
+            other_events_rows += row_html
+
+    if not sysmon_rows:
+        sysmon_rows = "<tr><td colspan='3'>Brak zarejestrowanych zdarzeń Sysmon dla tej próbki.</td></tr>"
+    if not other_events_rows:
+        other_events_rows = "<tr><td colspan='3'>Brak dodatkowych zdarzeń.</td></tr>"
+
+    static_data = target.get("static_analysis") or {}
+    static_items = [
+        ("MD5", static_data.get("md5", "brak danych")),
+        ("SHA-256", static_data.get("sha256", "brak danych")),
+        ("Liczba sekcji PE", static_data.get("sections_count", "brak danych")),
+        ("Liczba importów", static_data.get("imports_count", "brak danych")),
+        ("Podpis Authenticode", static_data.get("authenticode", "brak danych")),
+    ]
+    static_rows = "".join(
+        f"<tr><td><strong>{html.escape(str(k))}</strong></td><td>{html.escape(str(v))}</td></tr>"
+        for k, v in static_items
+    )
 
     risk_class = "risk-low"
-    if target['risk_level'] == "Średnie":
+    if target["risk_level"] == "Średnie":
         risk_class = "risk-medium"
-    elif target['risk_level'] == "Wysokie":
+    elif target["risk_level"] == "Wysokie":
         risk_class = "risk-high"
+
+    risk_score_val = target.get("risk_score", "brak danych")
+    dyn_status_val = target.get("dynamic_analysis_status", "brak danych")
 
     final_html = (
         template_content
-        .replace("{filename}", html.escape(target['filename']))
-        .replace("{timestamp}", html.escape(target['timestamp']))
-        .replace("{analysis_id}", html.escape(target['id']))
-        .replace("{size_mb}", str(target['size_mb']))
-        .replace("{risk_level}", html.escape(target['risk_level']))
+        .replace("{filename}", html.escape(target["filename"]))
+        .replace("{timestamp}", html.escape(target["timestamp"]))
+        .replace("{analysis_id}", html.escape(target["id"]))
+        .replace("{size_mb}", str(target["size_mb"]))
+        .replace("{risk_level}", html.escape(target["risk_level"]))
         .replace("{risk_class}", risk_class)
-        .replace("{events_rows}", events_rows)
+        .replace("{risk_score}", html.escape(str(risk_score_val)))
+        .replace("{dynamic_status}", html.escape(str(dyn_status_val)))
+        .replace("{static_rows}", static_rows)
+        .replace("{sysmon_rows}", sysmon_rows)
+        .replace("{events_rows}", other_events_rows)
     )
 
     # Konwersja HTML -> PDF z zachowaniem 100% wyglądu CSS
