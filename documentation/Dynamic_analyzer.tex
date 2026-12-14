@@ -15,6 +15,9 @@
 \newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
 
 \usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\emergencystretch=3em
 \usepackage{tikz}
 \usepackage{float}
 \usepackage{graphicx}
@@ -260,7 +263,7 @@ w historii i przekazywany do interfejsu użytkownika.
 
 \node[block, below=of frontend_result] (report) {
     \textbf{RAPORT PDF -- NA ŻĄDANIE}\\
-    Endpoint /api/report/{id}, HTML, Playwright i Chromium};
+    Endpoint /api/report/\{id\}, HTML, Playwright i Chromium};
 
 \draw[arrow] (frontend) -- (backend);
 \draw[arrow] (backend) -- (static);
@@ -379,7 +382,7 @@ Komunikacja z maszyną wirtualną \texttt{MiniSandbox-Windows} (zdefiniowaną w 
 \item Jeśli maszyna nie jest w stanie \texttt{poweroff}, wykonywane jest twarde wyłączenie (\texttt{poweroff\_vm()}), a następnie przywracany jest snapshot \texttt{CzystyStan\_Sysmon} i uruchamiana VM (\texttt{start\_vm()}).
 \item Funkcja \texttt{copy\_file\_to\_guest()} oczekuje na gotowość usług \textit{Guest Additions} (\texttt{wait\_for\_guest\_additions()}) i kopiuje próbkę do katalogu \texttt{C:\textbackslash Temp\textbackslash<uuid>.exe}.
 \item Próbka uruchamiana jest poleceniem \texttt{guestcontrol ... start} (\texttt{run\_sample\_in\_guest()}), po czym backend wstrzymuje wykonanie na czas \texttt{max(1, min(timeout, 60))} sekund.
-\item Funkcja \texttt{export\_and\_fetch\_sysmon\_json()} uruchamia wewnątrz gościa skrypt \texttt{C:\textbackslash SandboxTools\textbackslash Export-Sysmon.ps1 -OutFile C:\textbackslash SandboxTools\textbackslash sysmon\_events.json}, pobiera plik na hosta do tymczasowego katalogu \texttt{uploads/sysmon\_<uuid>/latest.json} i filtruje zdarzenia po powiązaniach \texttt{ProcessGuid} / \texttt{ParentProcessGuid}.
+\item Funkcja \texttt{export\_and\_fetch\_sysmon\_json()} uruchamia wewnątrz gościa skrypt \texttt{C:\textbackslash SandboxTools\textbackslash\allowbreak Export-Sysmon.ps1 -OutFile C:\textbackslash SandboxTools\textbackslash\allowbreak sysmon\_events.json}, pobiera plik na hosta do tymczasowego katalogu \texttt{uploads/sysmon\_<uuid>/\allowbreak latest.json} i filtruje zdarzenia po powiązaniach \texttt{ProcessGuid} / \texttt{ParentProcessGuid}.
 \end{enumerate}
 
 \vspace{2ex}
@@ -393,7 +396,7 @@ Zestawienie dostępnych metod, ścieżek oraz funkcji poszczególnych punktów k
 
 \begin{table}[htbp]
 \centering
-\begin{tabularx}{\textwidth}{l l X}
+\begin{tabularx}{\textwidth}{m{1.7cm} m{3.4cm} X}
 \toprule
 \textbf{Metoda} & \textbf{Ścieżka} & \textbf{Opis działania} \\
 \midrule
@@ -429,7 +432,7 @@ Wartości punktowe przypisane do poszczególnych wskaźników statycznych i zdar
 
 \begin{table}[htbp]
 \centering
-\begin{tabularx}{\textwidth}{l X c}
+\begin{tabularx}{\textwidth}{m{2.1cm} X m{2.3cm}}
 \toprule
 \textbf{Etap} & \textbf{Wykryty wskaźnik / Zdarzenie Sysmon} & \textbf{Waga (pkt)} \\
 \midrule
@@ -551,7 +554,7 @@ Podczas tworzenia aplikacji napotkano szereg problemów związanych z walidacją
 
 \item \textbf{Błąd składni wywołania PowerShell oraz odwołanie do nieistniejącego dysku podczas eksportu Sysmon}\\
 \textbf{Opis:} Wczesna wersja eksportu logów Sysmon kończyła się błędami powłoki przy przekazywaniu poleceń przez parametr \texttt{-Command} oraz próbą odczytu z dysku \texttt{E:}.\\
-\textbf{Rozwiązanie:} W funkcji \texttt{export\_and\_fetch\_sysmon\_json()} (\texttt{virtualbox.py}) wprowadzono wywołanie skryptu \texttt{C:\textbackslash SandboxTools\textbackslash Export-Sysmon.ps1} z parametrem \texttt{-ExecutionPolicy Bypass -File}, zapisującego wynik na dysku \texttt{C:} i pobieranego przez \texttt{guestcontrol copyfrom}.
+\textbf{Rozwiązanie:} W funkcji \texttt{export\_and\_fetch\_sysmon\_json()} (\texttt{virtualbox.py}) wprowadzono wywołanie skryptu \texttt{C:\textbackslash SandboxTools\textbackslash\allowbreak Export-Sysmon.ps1} z parametrem \texttt{-ExecutionPolicy Bypass -File}, zapisującego wynik na dysku \texttt{C:} i pobieranego przez \texttt{guestcontrol copyfrom}.
 
 \item \textbf{Brak samodzielnego zamykania maszyny wirtualnej przez sygnał ACPI (\texttt{shutdown\_vm})}\\
 \textbf{Opis:} Maszyna wirtualna nie zamykała się samodzielnie w wyznaczonym czasie po wywołaniu miękkiego zamknięcia ACPI (\texttt{shutdown\_vm()}), co blokowało kolejne przywracanie snapshotu \texttt{CzystyStan\_Sysmon} wymagające stanu \texttt{poweroff}.\\
@@ -612,7 +615,7 @@ Opis mechanizmów chroniących aplikację i serwer przed niepożądanym zachowan
 \item \textbf{Ograniczenie dostępu do zasobów hosta:} Odpowiednia konfiguracja maszyny wirtualnej, obejmująca ograniczenie dostępu do sieci, schowka współdzielonego oraz folderów współdzielonych, w celu zmniejszenia ryzyka niepożądanego oddziaływania badanej próbki na system hosta.
 \item \textbf{Bezpieczne generowanie szablonu raportu:} Zastosowanie funkcji \texttt{html.escape} przy wstawianiu danych z analizy do szablonu HTML przed konwersją do PDF, co ogranicza ryzyko wstrzyknięcia kodu znacznikowego przez nazwy plików lub komunikaty zdarzeń.
 \item \textbf{Porządkowanie zasobów w bloku \texttt{finally}:} Zapewnienie twardego wyłączenia maszyny wirtualnej (\texttt{poweroff\_vm()}) oraz usunięcia tymczasowych katalogów Sysmon na hoście niezależnie od tego, czy analiza zakończyła się powodzeniem, czy zgłosiła błąd.
-\item \textbf{Generowanie raportów PDF po stronie serwera i w przeglądarce:} Endpoint \\ \texttt{/api/report/\{analysis\_id\}} wypełnia szablon \texttt{report\_template.html} ucieczkowanymi danymi (\texttt{html.escape}) i renderuje dokument A4 w \texttt{Playwright} (\texttt{render\_pdf\_sync} uruchamiane w \\ \texttt{run\_in\_threadpool}), zwracając plik \texttt{raport\_<nazwa>\_<id>.pdf}. Szablon HTML zawiera ponadto przyciski wywołujące \texttt{window.print()} (ukrywane podczas wydruku regułą \texttt{@media print}).
+\item \textbf{Generowanie raportów PDF po stronie serwera i w przeglądarce:} Endpoint \texttt{/api/report/\{analysis\_id\}} wypełnia szablon \texttt{report\_template.html} ucieczkowanymi danymi (\texttt{html.escape}) i renderuje dokument A4 w \texttt{Playwright} (\texttt{render\_pdf\_sync} uruchamiane w \texttt{run\_in\_threadpool}), zwracając plik \texttt{raport\_<nazwa>\_<id>.pdf}. Szablon HTML zawiera ponadto przyciski wywołujące \texttt{window.print()} (ukrywane podczas wydruku regułą \texttt{@media print}).
 \end{itemize}
 
 \vspace{2ex}
@@ -642,7 +645,7 @@ Aby uruchomić aplikację wraz z pełnym modułem analizy statycznej, piaskownic
 \vspace{2ex}
 \section{Scenariusze testowe}
 \label{sec:scenariusze}
-Działanie aplikacji weryfikowano w scenariuszach obejmujących trzy poziomy klasyfikacji funkcji \\ \texttt{calculate\_risk\_level(score)} w module \texttt{app.py}, a także testy integracyjne komunikacji z maszyną wirtualną (\texttt{test\_sandbox.py}), walidacji wejścia oraz generowania raportów PDF:
+Działanie aplikacji weryfikowano w scenariuszach obejmujących trzy poziomy klasyfikacji funkcji \texttt{calculate\_risk\_level(score)} w module \texttt{app.py}, a także testy integracyjne komunikacji z maszyną wirtualną (\texttt{test\_sandbox.py}), walidacji wejścia oraz generowania raportów PDF:
 \begin{enumerate}
 \item \textbf{Scenariusz 1 -- Ryzyko niskie ($0\text{--}3$ pkt):} Próbką testową jest program (np. podpisane narzędzie administracyjne o niskiej entropii sekcji i braku groźnych zachowań dynamicznych), dla którego łączny wynik punktowy nie przekracza $3$ punktów (np. po odjęciu punktów za wpis \textit{Authenticode} lub przy braku zdarzeń wysokiego ryzyka w Sysmon). Aplikacja przypisuje etykietę \textit{Niskie}.
 \item \textbf{Scenariusz 2 -- Ryzyko średnie ($4\text{--}6$ pkt):} Próbką testową jest plik generujący umiarkowaną liczbę sygnałów statycznych lub behawioralnych (np. wywołanie narzędzia LOLBin w Event ID 1, modyfikacja rejestru w Event ID 12--14, zapytania DNS w Event ID 22 lub połączenie kilku wskaźników statycznych), dające łącznie od $4$ do $6$ punktów i etykietę \textit{Średnie}.
@@ -652,7 +655,7 @@ Działanie aplikacji weryfikowano w scenariuszach obejmujących trzy poziomy kla
 \end{enumerate}
 
 Zestawienie scenariuszy testowych, warunków ich przeprowadzenia oraz oczekiwanych rezultatów przedstawiono w tabeli \ref{tab:scenariusze}.
-\\
+
 Przykładowe zestawienie uzyskanych wyników w interfejsie użytkownika widoczne jest na rysunku \ref{fig:historia-analiz}.
 
 \begin{table}[H]

@@ -83,7 +83,33 @@ def run_vbox_command(*args: str) -> str:
         ) from exc
 
 
-def wait_for_guest_additions(timeout: int = 150) -> bool:
+def get_vm_info() -> dict:
+    """Pobiera informacje o maszynie wirtualnej."""
+    output = run_vbox_command("showvminfo", VM_NAME, "--machinereadable")
+    vm_info = {}
+
+    for line in output.splitlines():
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        try:
+            vm_info[key] = json.loads(value)
+        except json.JSONDecodeError:
+            vm_info[key] = value.strip('"')
+
+    return vm_info
+
+
+def get_vm_state() -> str:
+    """Zwraca aktualny stan maszyny wirtualnej."""
+    vm_info = get_vm_info()
+    state = vm_info.get("VMState")
+    if not state:
+        raise VirtualBoxError("Nie udało się odczytać stanu maszyny wirtualnej.")
+    return str(state)
+
+
+def wait_for_guest_additions(timeout: int = 120) -> bool:
     """Czeka, aż Windows i Guest Additions będą gotowe na polecenia."""
     deadline = time.monotonic() + timeout
     last_error = None
@@ -124,10 +150,9 @@ def copy_file_to_guest(host_path: str, guest_path: str = "C:\\Temp"):
     if not source.is_file():
         raise FileNotFoundError(f"Nie znaleziono pliku: {host_path}")
 
-    wait_for_guest_additions(timeout=150)
+    wait_for_guest_additions(timeout=120)
     clean_guest_dir = guest_path.rstrip("\\/") or "C:\\Temp"
 
-    # Upewniamy się, że katalog docelowy w gościu istnieje
     run_vbox_command(
         "guestcontrol", VM_NAME, "run",
         "--username", GUEST_USER,
@@ -145,6 +170,7 @@ def copy_file_to_guest(host_path: str, guest_path: str = "C:\\Temp"):
         str(source.resolve()),
         guest_target_file,
     )
+
 
 def run_sample_in_guest(guest_exe_path: str):
     """Uruchamia badaną próbkę wewnątrz VM."""
@@ -168,7 +194,6 @@ def export_and_fetch_sysmon_json(
     destination = Path(host_dest_json)
     destination.parent.mkdir(parents=True, exist_ok=True)
 
-    # 1. Uruchomienie skryptu eksportującego logi Sysmon w maszynie wirtualnej
     run_vbox_command(
         "guestcontrol", VM_NAME, "run",
         "--username", GUEST_USER,
@@ -179,7 +204,6 @@ def export_and_fetch_sysmon_json(
         "-OutFile", guest_json_path,
     )
 
-    # 2. Skopiowanie pliku JSON z VM na hosta
     run_vbox_command(
         "guestcontrol", VM_NAME, "copyfrom",
         "--username", GUEST_USER,
@@ -194,32 +218,6 @@ def export_and_fetch_sysmon_json(
         )
 
     return str(destination.resolve())
-
-
-def get_vm_info() -> dict:
-    """Pobiera informacje o maszynie wirtualnej."""
-    output = run_vbox_command("showvminfo", VM_NAME, "--machinereadable")
-    vm_info = {}
-
-    for line in output.splitlines():
-        if "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        try:
-            vm_info[key] = json.loads(value)
-        except json.JSONDecodeError:
-            vm_info[key] = value.strip('"')
-
-    return vm_info
-
-
-def get_vm_state() -> str:
-    """Zwraca aktualny stan maszyny wirtualnej."""
-    vm_info = get_vm_info()
-    state = vm_info.get("VMState")
-    if not state:
-        raise VirtualBoxError("Nie udało się odczytać stanu maszyny wirtualnej.")
-    return str(state)
 
 
 def wait_for_vm_state(expected_state: str, timeout: int = VM_STATE_TIMEOUT) -> bool:

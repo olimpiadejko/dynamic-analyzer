@@ -91,26 +91,45 @@
         <tbody id="events-body"></tbody>
       </table>
     </div>
+
     <!-- MODAL HISTORII -->
     <div id="history-modal" class="modal-overlay" style="display: none;">
       <div class="modal-content">
         <div class="modal-header">
           <h3>📜 Historia Analiz</h3>
-          <button class="error-close-btn" onclick="closeModals()">&times;</button>
+          <div class="modal-header-actions">
+            <button type="button" id="clear-history-btn" class="btn-clear-history">
+              🗑️ Wyczyść
+            </button>
+            <button type="button" class="error-close-btn" onclick="closeModals()">&times;</button>
+          </div>
         </div>
+
+        <div id="history-confirm-bar" class="history-confirm-bar" style="display: none;">
+          <span>Usunąć całą historię analiz?</span>
+          <div class="history-confirm-actions">
+            <button type="button" id="confirm-clear-history-btn" class="btn-confirm-danger">
+              Tak, usuń
+            </button>
+            <button type="button" id="cancel-clear-history-btn" class="btn-confirm-cancel">
+              Anuluj
+            </button>
+          </div>
+        </div>
+
+        <div id="history-feedback" class="history-feedback" style="display: none;"></div>
+
         <div class="modal-body">
           <table class="history-table">
             <thead>
               <tr>
-                <thead>
-                  <tr>
-                    <th>Data</th>
-                    <th>Nazwa pliku</th>
-                    <th>Rozmiar</th>
-                    <th style="text-align: center;">Ryzyko</th>
-                    <th style="text-align: center;">Akcja</th>
-                  </tr>
-                </thead>
+                <th>Data</th>
+                <th>Nazwa pliku</th>
+                <th>Rozmiar</th>
+                <th style="text-align: center;">Ryzyko</th>
+                <th style="text-align: center;">Akcja</th>
+              </tr>
+            </thead>
             <tbody id="history-body">
             </tbody>
           </table>

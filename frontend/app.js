@@ -453,6 +453,90 @@ if (historyLink) {
   });
 }
 
+const clearHistoryBtn = document.getElementById("clear-history-btn");
+const historyConfirmBar = document.getElementById("history-confirm-bar");
+const confirmClearHistoryBtn = document.getElementById("confirm-clear-history-btn");
+const cancelClearHistoryBtn = document.getElementById("cancel-clear-history-btn");
+const historyFeedbackEl = document.getElementById("history-feedback");
+
+function hideHistoryNotices() {
+  if (historyConfirmBar) historyConfirmBar.style.display = "none";
+  if (historyFeedbackEl) {
+    historyFeedbackEl.style.display = "none";
+    historyFeedbackEl.textContent = "";
+    historyFeedbackEl.classList.remove("is-success", "is-error");
+  }
+}
+
+function showHistoryFeedback(message, isSuccess = true) {
+  if (!historyFeedbackEl) return;
+  historyFeedbackEl.style.display = "block";
+  historyFeedbackEl.textContent = message;
+  historyFeedbackEl.classList.remove("is-success", "is-error");
+  historyFeedbackEl.classList.add(isSuccess ? "is-success" : "is-error");
+}
+
+function renderEmptyHistoryRow() {
+  const historyBody = document.getElementById("history-body");
+  if (!historyBody) return;
+  historyBody.replaceChildren();
+  const row = document.createElement("tr");
+  row.innerHTML = `<td colspan="5" style="text-align: center; color: var(--text-muted);">Brak zapisanych analiz w historii.</td>`;
+  historyBody.appendChild(row);
+}
+
+if (historyLink) {
+  historyLink.addEventListener("click", () => {
+    hideHistoryNotices();
+  });
+}
+
+if (clearHistoryBtn && historyConfirmBar) {
+  clearHistoryBtn.addEventListener("click", () => {
+    if (historyFeedbackEl) historyFeedbackEl.style.display = "none";
+    const isVisible = historyConfirmBar.style.display === "flex";
+    historyConfirmBar.style.display = isVisible ? "none" : "flex";
+  });
+}
+
+if (cancelClearHistoryBtn && historyConfirmBar) {
+  cancelClearHistoryBtn.addEventListener("click", () => {
+    historyConfirmBar.style.display = "none";
+  });
+}
+
+if (confirmClearHistoryBtn) {
+  confirmClearHistoryBtn.addEventListener("click", async () => {
+    try {
+      confirmClearHistoryBtn.disabled = true;
+      if (cancelClearHistoryBtn) cancelClearHistoryBtn.disabled = true;
+      if (clearHistoryBtn) clearHistoryBtn.disabled = true;
+      confirmClearHistoryBtn.textContent = "Usuwanie...";
+
+      const response = await fetch("/api/history", {
+        method: "DELETE"
+      });
+
+      if (!response.ok) {
+        throw new Error(`Błąd HTTP: ${response.status}`);
+      }
+
+      if (historyConfirmBar) historyConfirmBar.style.display = "none";
+      renderEmptyHistoryRow();
+      showHistoryFeedback("Historia została wyczyszczona.", true);
+    } catch (err) {
+      console.error("Błąd usuwania historii:", err);
+      if (historyConfirmBar) historyConfirmBar.style.display = "none";
+      showHistoryFeedback("Nie udało się wyczyścić historii.", false);
+    } finally {
+      confirmClearHistoryBtn.disabled = false;
+      if (cancelClearHistoryBtn) cancelClearHistoryBtn.disabled = false;
+      if (clearHistoryBtn) clearHistoryBtn.disabled = false;
+      confirmClearHistoryBtn.textContent = "Tak, usuń";
+    }
+  });
+}
+
 const settingsLink = document.getElementById("nav-settings");
 if (settingsLink) {
   settingsLink.addEventListener("click", (e) => {
