@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.5) (preloaded format=pdflatex 2026.10.7)  14 DEC 2026 00:17
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (MiKTeX 26.5) (preloaded format=pdflatex 2026.10.7)  14 DEC 2026 14:44
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1081,7 +1081,7 @@ Package rerunfilecheck Info: File `Dynamic_analyzer.out' has not changed.
 Here is how much of TeX's memory you used:
  25777 strings out of 467392
  477239 string characters out of 5415748
- 926717 words of memory out of 5000000
+ 926719 words of memory out of 5000000
  54580 multiletter control sequences out of 15000+600000
  692058 words of font info for 71 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
@@ -1096,7 +1096,7 @@ m Files/MiKTeX/fonts/type1/public/lm/lmr8.pfb><C:/Program Files/MiKTeX/fonts/ty
 pe1/public/lm/lmri10.pfb><C:/Program Files/MiKTeX/fonts/type1/public/lm/lmsy10.
 pfb><C:/Program Files/MiKTeX/fonts/type1/public/lm/lmtk10.pfb><C:/Program Files
 /MiKTeX/fonts/type1/public/lm/lmtt10.pfb>
-Output written on Dynamic_analyzer.pdf (21 pages, 590410 bytes).
+Output written on Dynamic_analyzer.pdf (21 pages, 591664 bytes).
 PDF statistics:
  432 PDF objects out of 1000 (max. 8388607)
  128 named destinations out of 1000 (max. 500000)
