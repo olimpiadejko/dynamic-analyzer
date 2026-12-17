@@ -688,14 +688,107 @@ Kod HTTP \texttt{400} przy błędnym pliku lub ostrzeżenie (\texttt{Zasoby}) be
 \paragraph{Weryfikacja na rzeczywistych plikach binarnych:}
 Poprawność działania silnika hybrydowego oraz kalibrację wag przetestowano m.in. na podpisanych narzędziach administracyjnych z pakietu Microsoft Sysinternals (\texttt{procexp.exe}, \texttt{procexp64.exe}, \texttt{autorunsc.exe}, \texttt{Autoruns.exe}). Po wdrożeniu filtrowania fałszywych wskaźników IOC oraz redukcji punktów za podpis \textit{Authenticode} narzędzia te uzyskiwały wynik $3\text{--}4$ pkt (poziom \textit{Niskie} lub dolna granica \textit{Średnie} ze względu na obecność ciągów odwołujących się do rejestru autostartu i API zarządzania pamięcią procesów).
 
+
+\vspace{2ex}
+\section{Testowanie aplikacji}
+% do uzupełnienia
+
+\subsection{Testowanie jednostkowe}
+% do uzupełnienia
+
+\textbf{Zakres testów:}
+% do uzupełnienia
+
+\textbf{Przypadki testowe:}
+% do uzupełnienia
+
+% Wyniki testów:
+% do uzupełnienia
+
+
+\subsection{Testowanie integracyjne}
+% do uzupełnienia
+
+\textbf{Zakres testów:}
+% do uzupełnienia
+
+\textbf{Przypadki testowe:}
+% do uzupełnienia
+
+% Wyniki testów:
+% do uzupełnienia
+
+
+\subsection{Testowanie funkcjonalne}
+% do uzupełnienia
+
+\textbf{Zakres testów:}
+% do uzupełnienia
+
+\textbf{Przypadki testowe:}
+% do uzupełnienia
+
+% Wyniki testów:
+% do uzupełnienia
+
+
+\subsection{Testowanie wydajnościowe}
+% do uzupełnienia
+
+\textbf{Zakres testów:}
+% do uzupełnienia
+
+\textbf{Przypadki testowe:}
+% do uzupełnienia
+
+% Wyniki testów i pomiarów:
+% do uzupełnienia
+
+
+\subsection{Debugowanie oprogramowania}
+% do uzupełnienia
+
+\textbf{Zakres przeprowadzonych działań:}
+% do uzupełnienia
+
+\textbf{Zidentyfikowane problemy i sposoby ich rozwiązania:}
+% do uzupełnienia
+
+
+\subsection{Narzędzia wspierające testowanie i analizę dynamiczną}
+% do uzupełnienia
+
+\textbf{Wykorzystane narzędzia:}
+% do uzupełnienia
+
+\textbf{Sposób wykorzystania narzędzi:}
+% do uzupełnienia
+
+
 \vspace{2ex}
 \section{Podział obowiązków w zespole}
 \label{sec:obowiazki}
 Prace nad projektem realizowano zespołowo z podziałem na główne obszary odpowiedzialności:
+\subsection*{Olimpia Dejko}
 \begin{itemize}
-\item \textbf{Olimpia Dejko:} współudział w projektowaniu i wdrażaniu logiki aplikacji, mechanizmów analizy oraz przygotowaniu dokumentacji technicznej projektu.
-\item \textbf{Natalia Bardadyn:} współudział w projektowaniu i wdrażaniu logiki aplikacji, integracji środowiska oraz przygotowaniu dokumentacji technicznej projektu.
+    \item Konfiguracja maszyny wirtualnej VirtualBox, w tym przygotowanie systemu Windows, przydzielenie zasobów oraz instalacja i konfiguracja Sysmon.
+    \item Przygotowanie snapshotów maszyny wirtualnej i konfiguracja komunikacji między hostem a maszyną wirtualną.
+    \item Udział w implementacji analizy statycznej plików PE.
+    \item Udział w implementacji backendu aplikacji i mechanizmów analizy.
+    \item Udział w testowaniu aplikacji oraz rozwiązywaniu napotkanych problemów.
 \end{itemize}
+
+\subsection*{Natalia Bardadyn}
+\begin{itemize}
+    \item Udział w projektowaniu architektury aplikacji i przepływu danych.
+    \item Implementacja analizy statycznej plików PE oraz mechanizmu oceny ryzyka analizowanych plików.
+    \item Implementacja interfejsu użytkownika i prezentacji wyników analizy.
+    \item Implementacja funkcjonalności historii analiz, generowania raportów PDF i obsługi API.
+    \item Udział w testowaniu aplikacji oraz rozwiązywaniu napotkanych problemów.
+\end{itemize}
+
+\subsection*{Zdobyte umiejętności}
+Realizacja projektu pozwoliła na zdobycie praktycznego doświadczenia z zakresu cyberbezpieczeństwa, w szczególności analizy plików wykonywalnych PE oraz identyfikowania potencjalnie szkodliwego oprogramowania. Rozwinęłyśmy umiejętności przeprowadzania analizy statycznej i dynamicznej, interpretowania zdarzeń rejestrowanych przez Sysmon oraz obserwowania zachowania analizowanych plików w izolowanym środowisku maszyny wirtualnej. Nauczyłyśmy się również przygotowywać i konfigurować środowisko sandboxowe, analizować uzyskane dane i wykorzystywać je do oceny poziomu ryzyka. Projekt pozwolił nam także pogłębić wiedzę dotyczącą bezpiecznego uruchamiania podejrzanych plików, izolacji środowiska testowego oraz łączenia różnych metod analizy w celu uzyskania pełniejszego obrazu badanego programu. Dodatkowo rozwinęłyśmy umiejętności programowania, integracji komponentów systemu, testowania oprogramowania i pracy z systemem kontroli wersji Git.
 
 \vspace{2ex}
 \section{Podsumowanie i osiągnięte rezultaty}
