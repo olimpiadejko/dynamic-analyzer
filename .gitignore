@@ -2,3 +2,35 @@
 __pycache__/
 *.py[cod]
 backend/uploads/
+
+
+# LaTeX - pliki pomocnicze
+*.aux
+*.bbl
+*.blg
+*.idx
+*.ilg
+*.ind
+*.lof
+*.lot
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.bcf
+*.run.xml
+
+# LaTeX - dodatkowe pliki generowane
+*.acn
+*.acr
+*.alg
+*.glg
+*.glo
+*.gls
+*.ist
+*.nav
+*.snm
+*.vrb
+*.xdy
