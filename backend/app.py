@@ -1,21 +1,23 @@
 import asyncio
 from datetime import datetime
 import hashlib
-import html
 import json
-import math
 import os
-import re
 import shutil
 import time
 import uuid
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
-import pefile
-from playwright.sync_api import sync_playwright
 from starlette.concurrency import run_in_threadpool
 
+from backend.analyzer_core import (
+    calculate_risk_level,
+    parse_sysmon_json,
+    run_static_analysis,
+)
+from backend.report_service import build_report_pdf
+from backend.sandbox.config import GUEST_TEMP_DIR, SNAPSHOT_NAME
 from backend.sandbox.virtualbox import (
     copy_file_to_guest,
     export_and_fetch_sysmon_json,
@@ -27,28 +29,23 @@ from backend.sandbox.virtualbox import (
     wait_for_guest_additions,
 )
 
-
-def render_pdf_sync(html_content: str) -> bytes:
-    with sync_playwright() as p:
-        browser = p.chromium.launch()
-        page = browser.new_page()
-        page.set_content(html_content, wait_until="load")
-        pdf_bytes = page.pdf(
-            format="A4",
-            print_background=True,
-            margin={"top": "15mm", "right": "15mm", "bottom": "15mm", "left": "15mm"},
-        )
-        browser.close()
-        return pdf_bytes
-
-
-app = FastAPI(title="Mini Dynamic Analyzer", version="1.2")
+app = FastAPI(
+    title="Mini Dynamic Analyzer",
+    version="1.4",
+    description=(
+        "API do statycznej analizy plików wykonywalnych (.exe), "
+        "uruchamiania próbki w izolowanym środowisku maszyny wirtualnej (VirtualBox) "
+        "z eksportem zdarzeń Sysmon oraz generowania raportów PDF."
+    ),
+)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIR = os.path.abspath(os.path.join(BASE_DIR, "../frontend"))
 UPLOADS_DIR = os.path.join(BASE_DIR, "uploads")
 HISTORY_FILE = os.path.join(BASE_DIR, "history.json")
 os.makedirs(UPLOADS_DIR, exist_ok=True)
+
+VM_LOCK = asyncio.Lock()
 
 
 def load_history() -> list:
@@ -69,484 +66,170 @@ def save_history(history_list: list):
         print(f"Błąd zapisu historii: {e}")
 
 
+def cleanup_uploaded_file(path: str):
+    if path and os.path.exists(path):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
 ANALYSIS_HISTORY = load_history()
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 async def serve_index():
     return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
 
 
-@app.get("/style.css")
+@app.get("/style.css", include_in_schema=False)
 async def serve_css():
     return FileResponse(os.path.join(FRONTEND_DIR, "style.css"))
 
 
-@app.get("/app.js")
+@app.get("/app.js", include_in_schema=False)
 async def serve_js():
     return FileResponse(os.path.join(FRONTEND_DIR, "app.js"))
 
 
-def calculate_section_entropy(data: bytes) -> float:
-    """Oblicza entropię Shannona dla danych sekcji pliku PE (zakres 0.0 - 8.0)."""
-    if not data:
-        return 0.0
-    entropy = 0.0
-    data_len = len(data)
-    for x in range(256):
-        p_x = data.count(bytes([x])) / data_len
-        if p_x > 0:
-            entropy += -p_x * math.log2(p_x)
-    return entropy
-
-
-def extract_iocs_from_binary(data: bytes) -> dict:
-    """Wyciąga z pliku binarnego zakodowane adresy URL, IP oraz podejrzane polecenia/klucze."""
-    raw_urls = set(re.findall(rb"https?://[a-zA-Z0-9.\-_:/?#\[\]@!$&'()*+,;=]{5,120}", data))
-    benign_url_domains = (
-        "microsoft.com",
-        "windowsupdate.com",
-        "digicert.com",
-        "verisign.com",
-        "globalsign.com",
-        "sectigo.com",
-        "entrust.net",
-        "w3.org",
-        "xml.org",
-        "schemas.",
-        "crl.",
-        "ocsp.",
-    )
-    decoded_urls = []
-    for u in raw_urls:
-        url_str = u.decode("ascii", errors="ignore").rstrip("0Z")
-        if not any(domain in url_str.lower() for domain in benign_url_domains):
-            decoded_urls.append(url_str)
-
-    ipv4_pattern = rb"\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b"
-    raw_ips = set(re.findall(ipv4_pattern, data))
-    valid_ips = []
-    for ip_bytes in raw_ips:
-        ip_str = ip_bytes.decode("ascii", errors="ignore")
-        parts = [int(p) for p in ip_str.split(".")]
-        if parts[0] in (0, 1, 2, 4, 6, 10, 16, 127) or parts[0] >= 224:
-            continue
-        if parts[0] == 192 and parts[1] == 168:
-            continue
-        if parts[0] == 172 and 16 <= parts[1] <= 31:
-            continue
-        if parts[3] == 0:
-            continue
-        valid_ips.append(ip_str)
-
-    suspicious_patterns = {
-        "vssadmin": "Próba usunięcia kopii zapasowych (Ransomware)",
-        "wbadmin": "Modyfikacja kopii zapasowych systemu",
-        "bcdedit": "Modyfikacja rozruchu Windows",
-        "currentversion\\run": "Ścieżka autostartu w rejestrze",
-        "powershell": "Odwołanie do PowerShell",
-        "-encodedcommand": "Ukryta komenda PowerShell Base64",
-        "cmd.exe /c": "Uruchamianie powłoki CMD",
-        "isdebuggerpresent": "Wykrywanie debuggera (Anti-Debug)",
-        "vboxguest": "Wykrywanie VirtualBox (Anti-VM)",
-        "vmware": "Wykrywanie VMware (Anti-VM)",
-    }
-    lower_data = data.lower()
-    found_behaviors = []
-    for pattern, desc in suspicious_patterns.items():
-        ascii_pat = pattern.encode("ascii")
-        utf16_pat = pattern.encode("utf-16le")
-        if ascii_pat in lower_data or utf16_pat in lower_data:
-            found_behaviors.append(f"{pattern} ({desc})")
-
-    return {
-        "urls": sorted(list(set(decoded_urls)))[:10],
-        "ips": sorted(list(set(valid_ips)))[:10],
-        "behaviors": found_behaviors,
-    }
-
-
-def calculate_risk_level(score: int) -> str:
-    if score >= 7:
-        return "Wysokie"
-    elif score > 3:
-        return "Średnie"
-    return "Niskie"
-
-
-@app.post("/api/analyze")
+@app.post(
+    "/api/analyze",
+    summary="Uruchamia analizę statyczną i opcjonalnie dynamiczną pliku .exe",
+    description=(
+        "Przyjmuje plik wykonywalny (.exe) do 150 MB oraz parametry analizy "
+        "(własne podejrzane funkcje API, limit czasu obserwacji w VM, "
+        "automatyczne usunięcie pliku po analizie oraz flagę uruchomienia VM). "
+        "Zwraca ocenę ryzyka i listę wykrytych zdarzeń."
+    ),
+)
 async def analyze_file(
-    file: UploadFile = File(...),
-    custom_apis: str = Form(""),
-    timeout: int = Form(5),
-    autodelete: str = Form("true"),
+    file: UploadFile = File(..., description="Plik wykonywalny Windows (.exe), maks. 150 MB."),
+    custom_apis: str = Form(
+        "",
+        description="Opcjonalna lista funkcji API oddzielonych przecinkami, np. VirtualAlloc, RegSetValueEx.",
+    ),
+    timeout: int = Form(5, description="Czas obserwacji próbki w maszynie wirtualnej w sekundach (1–60)."),
+    autodelete: str = Form("true", description="Czy usunąć wgrany plik z serwera po analizie ('true' lub 'false')."),
+    run_dynamic: str = Form("true", description="Czy wykonać analizę dynamiczną w VM ('true' lub 'false')."),
 ):
     analysis_start_time = time.monotonic()
     safe_filename = f"{uuid.uuid4()}.exe"
     file_path = os.path.join(UPLOADS_DIR, safe_filename)
     temp_sysmon_dir = os.path.join(UPLOADS_DIR, f"sysmon_{uuid.uuid4()}")
+    should_autodelete = autodelete.lower() == "true"
 
     try:
         if not file.filename or not file.filename.lower().endswith(".exe"):
-            raise HTTPException(status_code=400, detail="Dozwolone są wyłącznie pliki z rozszerzeniem .exe.")
+            raise HTTPException(
+                status_code=400, detail="Dozwolone są wyłącznie pliki z rozszerzeniem .exe."
+            )
 
         content = await file.read()
         if len(content) == 0 or len(content) > 150 * 1024 * 1024:
-            raise HTTPException(status_code=400, detail="Plik przekracza dozwolony limit rozmiaru (maksymalnie 150 MB).")
+            raise HTTPException(
+                status_code=400,
+                detail="Plik przekracza dozwolony limit rozmiaru (maksymalnie 150 MB).",
+            )
 
         with open(file_path, "wb") as f:
             f.write(content)
 
-        events = []
-        current_time = datetime.now().strftime("%H:%M:%S")
-        risk_score = 0
-        dynamic_status = "not_run"
-
         md5_hash = hashlib.md5(content).hexdigest()
         sha256_hash = hashlib.sha256(content).hexdigest()
+        safe_timeout = max(1, min(int(timeout), 60))
+        should_run_dynamic = run_dynamic.lower() == "true"
 
-        static_summary = {
-            "md5": md5_hash,
-            "sha256": sha256_hash,
-            "sections_count": None,
-            "imports_count": None,
-            "authenticode": "Nieznany",
-            "urls_count": 0,
-            "ips_count": 0,
-            "suspicious_behaviors_count": 0,
-        }
+        static_summary, events, risk_score = await run_in_threadpool(
+            run_static_analysis,
+            file_path,
+            file.filename,
+            content,
+            md5_hash,
+            sha256_hash,
+            custom_apis,
+        )
 
-        events.append({
-            "time": current_time,
-            "message": f"Wgrano plik ({file.filename}). SHA-256: {sha256_hash}",
-            "type": "Plik",
-        })
-        events.append({
-            "time": current_time,
-            "message": f"MD5: {md5_hash}",
-            "type": "Plik",
-        })
+        dynamic_status = "skipped"
 
-        iocs = extract_iocs_from_binary(content)
-        static_summary["urls_count"] = len(iocs["urls"])
-        static_summary["ips_count"] = len(iocs["ips"])
-        static_summary["suspicious_behaviors_count"] = len(iocs["behaviors"])
-
-        if iocs["urls"]:
-            risk_score += 2
-            events.append({
-                "time": current_time,
-                "message": f"Wykryte adresy URL w pliku ({len(iocs['urls'])}): {', '.join(iocs['urls'][:3])}",
-                "type": "Sieć",
-            })
-        if iocs["ips"]:
-            risk_score += 1
-            events.append({
-                "time": current_time,
-                "message": f"Wykryte adresy IP w pliku ({len(iocs['ips'])}): {', '.join(iocs['ips'][:5])}",
-                "type": "Sieć",
-            })
-        if iocs["behaviors"]:
-            risk_score += min(2, len(iocs["behaviors"]))
-            events.append({
-                "time": current_time,
-                "message": f"Podejrzane ciągi znaków w pliku: {', '.join(iocs['behaviors'][:4])}",
-                "type": "Proces",
-            })
-
-        try:
-            pe = pefile.PE(file_path, fast_load=True)
-            pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
-
-            sections_count = len(pe.sections) if hasattr(pe, "sections") else 0
-            static_summary["sections_count"] = sections_count
-
-            if hasattr(pe, "FILE_HEADER") and hasattr(pe.FILE_HEADER, "TimeDateStamp"):
-                ts = pe.FILE_HEADER.TimeDateStamp
-                current_ts = int(time.time())
-                if ts > current_ts + 86400 or ts < 631152000:
-                    risk_score += 2
+        if should_run_dynamic:
+            async with VM_LOCK:
+                try:
+                    dynamic_status = "running"
+                    vm_state_before = await run_in_threadpool(get_vm_state)
                     events.append({
-                        "time": current_time,
-                        "message": "Podejrzana data kompilacji (Timestomping — data z przyszłości lub przed 1990 r.)",
-                        "type": "Plik",
+                        "time": datetime.now().strftime("%H:%M:%S"),
+                        "message": (
+                            f"Stan VM przed przywróceniem: {vm_state_before}. "
+                            f"Przywracanie czystego stanu VM (snapshot '{SNAPSHOT_NAME}')..."
+                        ),
+                        "type": "Proces",
                     })
 
-            sec_dir = pe.OPTIONAL_HEADER.DATA_DIRECTORY[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_SECURITY"]]
-            if sec_dir.VirtualAddress > 0 and sec_dir.Size > 0:
-                risk_score = max(0, risk_score - 3)
-                static_summary["authenticode"] = "Obecny katalog certyfikatu"
-                events.append({
-                    "time": current_time,
-                    "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
-                    "type": "Plik",
-                })
-            else:
-                static_summary["authenticode"] = "Brak"
-                events.append({
-                    "time": current_time,
-                    "message": "Brak podpisu cyfrowego w nagłówku PE.",
-                    "type": "Plik",
-                })
+                    if vm_state_before != "poweroff":
+                        await run_in_threadpool(poweroff_vm)
 
-            events.append({
-                "time": current_time,
-                "message": f"Przeanalizowano nagłówek PE. Liczba sekcji: {sections_count}",
-                "type": "Proces",
-            })
+                    await run_in_threadpool(restore_snapshot, SNAPSHOT_NAME)
+                    await run_in_threadpool(start_vm)
+                    await run_in_threadpool(wait_for_guest_additions)
 
-            if hasattr(pe, "sections"):
-                for section in pe.sections:
-                    sec_name = section.Name.decode("utf-8", errors="ignore").strip("\x00")
-                    if section.SizeOfRawData == 0 and section.Misc_VirtualSize > 0:
-                        risk_score += 2
-                        events.append({
-                            "time": current_time,
-                            "message": f"Sekcja '{sec_name}' ma 0 bajtów na dysku, ale {section.Misc_VirtualSize} B w RAM (typowe dla packerów)",
-                            "type": "Zasoby",
-                        })
-
-                    sec_data = section.get_data()
-                    entropy = calculate_section_entropy(sec_data)
-                    if entropy > 7.2:
-                        risk_score += 2
-                        events.append({
-                            "time": current_time,
-                            "message": f"Sekcja '{sec_name}': Entropia = {entropy:.2f} - WYSOKA (Możliwy packer/szyfrowanie)",
-                            "type": "Zasoby",
-                        })
-
-            suspicious_imports = []
-            all_imports = []
-
-            if custom_apis.strip():
-                target_apis = tuple(api.strip().lower() for api in custom_apis.split(",") if api.strip())
-            else:
-                target_apis = (
-                    "virtualalloc", "virtualprotect", "createremotethread",
-                    "writeprocessmemory", "loadlibrary", "getprocaddress",
-                    "urldownloadtofile", "regsetvalue", "shellexecute",
-                )
-
-            if hasattr(pe, "DIRECTORY_ENTRY_IMPORT"):
-                for entry in pe.DIRECTORY_ENTRY_IMPORT:
-                    dll_name = entry.dll.decode("utf-8", errors="ignore")
-                    for imported_function in entry.imports:
-                        function_name = (
-                            imported_function.name.decode("utf-8", errors="ignore")
-                            if imported_function.name else f"Ordinal {imported_function.ordinal}"
-                        )
-                        all_imports.append(f"{dll_name}: {function_name}")
-                        if any(api in function_name.lower() for api in target_apis):
-                            suspicious_imports.append(f"{dll_name}: {function_name}")
-
-            static_summary["imports_count"] = len(all_imports)
-
-            if suspicious_imports:
-                risk_score += min(2, len(suspicious_imports) // 2)
-                sus_preview = ", ".join(suspicious_imports[:5])
-                events.append({
-                    "time": current_time,
-                    "message": f"Wykryte podejrzane funkcje API ({len(suspicious_imports)}): {sus_preview}",
-                    "type": "Proces",
-                })
-
-            events.append({
-                "time": current_time,
-                "message": f"Liczba wykrytych importów łącznie: {len(all_imports)}",
-                "type": "Plik",
-            })
-            pe.close()
-        except Exception:
-            events.append({
-                "time": current_time,
-                "message": "Ostrzeżenie strukturalne PE: Plik ma niestandardową strukturę nagłówka.",
-                "type": "Zasoby",
-            })
-
-        try:
-            dynamic_status = "running"
-            vm_state_before = await run_in_threadpool(get_vm_state)
-            events.append({
-                "time": datetime.now().strftime("%H:%M:%S"),
-                "message": (
-                    f"Stan VM przed przywróceniem: {vm_state_before}. "
-                    "Przywracanie czystego stanu maszyny wirtualnej (snapshot 'CzystyStan_Sysmon')..."
-                ),
-                "type": "Proces",
-            })
-
-            if vm_state_before != "poweroff":
-                await run_in_threadpool(poweroff_vm)
-
-            await run_in_threadpool(restore_snapshot, "CzystyStan_Sysmon")
-            await run_in_threadpool(start_vm)
-            await run_in_threadpool(wait_for_guest_additions, 120)
-
-            guest_exe = f"C:\\Temp\\{safe_filename}"
-            await run_in_threadpool(copy_file_to_guest, file_path, "C:\\Temp")
-
-            events.append({
-                "time": datetime.now().strftime("%H:%M:%S"),
-                "message": f"Uruchamianie próbki {file.filename} w izolowanej piaskownicy (czas obserwacji: {timeout}s)...",
-                "type": "Proces",
-            })
-            await run_in_threadpool(run_sample_in_guest, guest_exe)
-
-            await asyncio.sleep(max(1, min(timeout, 60)))
-
-            os.makedirs(temp_sysmon_dir, exist_ok=True)
-            expected_json_path = os.path.join(temp_sysmon_dir, "latest.json")
-            downloaded_json_path = await run_in_threadpool(export_and_fetch_sysmon_json, expected_json_path)
-
-            tracked_guids = set()
-            if os.path.exists(downloaded_json_path):
-                with open(downloaded_json_path, "r", encoding="utf-8-sig") as jf:
-                    sysmon_events = json.load(jf)
-                    if isinstance(sysmon_events, dict):
-                        sysmon_events = [sysmon_events]
-
-                for ev in sysmon_events:
-                    ev_data = ev.get("Data") or ev.get("EventData") or {}
-                    image = str(ev_data.get("Image", ""))
-                    parent_image = str(ev_data.get("ParentImage", ""))
-                    proc_guid = ev_data.get("ProcessGuid")
-                    parent_guid = ev_data.get("ParentProcessGuid")
-
-                    if safe_filename.lower() in image.lower() or safe_filename.lower() in parent_image.lower():
-                        if proc_guid:
-                            tracked_guids.add(proc_guid)
-                        if parent_guid and safe_filename.lower() in parent_image.lower():
-                            tracked_guids.add(parent_guid)
-
-                added_new = True
-                while added_new:
-                    added_new = False
-                    for ev in sysmon_events:
-                        ev_data = ev.get("Data") or ev.get("EventData") or {}
-                        parent_guid = ev_data.get("ParentProcessGuid")
-                        proc_guid = ev_data.get("ProcessGuid")
-                        if parent_guid in tracked_guids and proc_guid and proc_guid not in tracked_guids:
-                            tracked_guids.add(proc_guid)
-                            added_new = True
-
-                for ev in sysmon_events:
-                    ev_id = int(ev.get("EventId", 0))
-                    ev_data = ev.get("Data") or ev.get("EventData") or {}
-                    image = str(ev_data.get("Image", ""))
-                    parent = str(ev_data.get("ParentImage", ""))
-                    proc_guid = ev_data.get("ProcessGuid")
-                    source_guid = ev_data.get("SourceProcessGuid")
-
-                    is_related = (
-                        safe_filename.lower() in image.lower()
-                        or safe_filename.lower() in parent.lower()
-                        or (proc_guid and proc_guid in tracked_guids)
-                        or (source_guid and source_guid in tracked_guids)
+                    guest_exe = await run_in_threadpool(
+                        copy_file_to_guest, file_path, GUEST_TEMP_DIR
                     )
-                    if not is_related:
-                        continue
 
-                    now_s = datetime.now().strftime("%H:%M:%S")
-                    proc_name = os.path.basename(image) if image else "Nieznany proces"
+                    events.append({
+                        "time": datetime.now().strftime("%H:%M:%S"),
+                        "message": (
+                            f"Uruchamianie próbki {file.filename} w izolowanej piaskownicy "
+                            f"(czas obserwacji: {safe_timeout}s)..."
+                        ),
+                        "type": "Proces",
+                    })
+                    await run_in_threadpool(run_sample_in_guest, guest_exe)
+                    await asyncio.sleep(safe_timeout)
 
-                    if ev_id == 1:
-                        cmd_line = str(ev_data.get("CommandLine", ""))
-                        if any(lolbin in proc_name.lower() for lolbin in ("powershell.exe", "cmd.exe", "mshta.exe", "rundll32.exe", "regsvr32.exe")):
-                            risk_score += 2
-                        events.append({
-                            "time": now_s,
-                            "message": f"[Sysmon] Uruchomiono proces: {proc_name} | Polecenie: {cmd_line[:140]}",
-                            "type": "Proces",
-                        })
-                    elif ev_id == 5:
-                        events.append({
-                            "time": now_s,
-                            "message": f"[Sysmon] Proces zakończył działanie: {proc_name}",
-                            "type": "Proces",
-                        })
-                    elif ev_id == 8:
-                        risk_score += 4
-                        target_img = os.path.basename(str(ev_data.get("TargetImage", "")))
-                        events.append({
-                            "time": now_s,
-                            "message": f"[Sysmon] WSTRZYKNIĘCIE WĄTKU (CreateRemoteThread): {proc_name} -> {target_img}",
-                            "type": "Proces",
-                        })
-                    elif ev_id == 10:
-                        target_img = os.path.basename(str(ev_data.get("TargetImage", "")))
-                        if "lsass.exe" in target_img.lower():
-                            risk_score += 5
-                            events.append({
-                                "time": now_s,
-                                "message": f"[Sysmon] Krytyczny dostęp do pamięci procesu LSASS przez {proc_name}!",
-                                "type": "Proces",
-                            })
-                    elif ev_id == 11:
-                        target_file = str(ev_data.get("TargetFilename", ""))
-                        if any(ext in target_file.lower() for ext in (".exe", ".dll", ".bat", ".ps1", ".vbs")):
-                            risk_score += 2
-                        events.append({
-                            "time": now_s,
-                            "message": f"[Sysmon] Utworzono plik: {target_file}",
-                            "type": "Plik",
-                        })
-                    elif ev_id in (12, 13, 14):
-                        target_obj = str(ev_data.get("TargetObject", ""))
-                        details = str(ev_data.get("Details", ""))
-                        if any(key in target_obj.lower() for key in ("\\run", "winlogon", "services", "windows defender")):
-                            risk_score += 3
-                        msg_details = f" = {details[:80]}" if details else ""
-                        events.append({
-                            "time": now_s,
-                            "message": f"[Sysmon] Zmiana w rejestrze: {target_obj}{msg_details}",
-                            "type": "Zasoby",
-                        })
-                    elif ev_id == 22:
-                        risk_score += 1
-                        query_name = str(ev_data.get("QueryName", ""))
-                        events.append({
-                            "time": now_s,
-                            "message": f"[Sysmon] Zapytanie DNS ({proc_name}): {query_name}",
-                            "type": "Sieć",
-                        })
-                    elif ev_id in (23, 26):
-                        target_file = str(ev_data.get("TargetFilename", ""))
-                        events.append({
-                            "time": now_s,
-                            "message": f"[Sysmon] Usunięto plik: {target_file}",
-                            "type": "Plik",
-                        })
+                    os.makedirs(temp_sysmon_dir, exist_ok=True)
+                    expected_json_path = os.path.join(temp_sysmon_dir, "latest.json")
+                    downloaded_json_path = await run_in_threadpool(
+                        export_and_fetch_sysmon_json, expected_json_path
+                    )
 
-            dynamic_status = "completed"
+                    sysmon_events, risk_score, tracked_count = await run_in_threadpool(
+                        parse_sysmon_json, downloaded_json_path, safe_filename, risk_score
+                    )
+                    events.extend(sysmon_events)
+
+                    dynamic_status = "completed"
+                    events.append({
+                        "time": datetime.now().strftime("%H:%M:%S"),
+                        "message": (
+                            f"Analiza dynamiczna zakończona. Śledzone procesy w drzewie: "
+                            f"{max(1, tracked_count)}."
+                        ),
+                        "type": "Proces",
+                    })
+
+                except Exception as box_err:
+                    dynamic_status = "failed"
+                    events.append({
+                        "time": datetime.now().strftime("%H:%M:%S"),
+                        "message": f"Ostrzeżenie piaskownicy VM: {str(box_err)}",
+                        "type": "Zasoby",
+                    })
+                finally:
+                    try:
+                        if await run_in_threadpool(get_vm_state) != "poweroff":
+                            await run_in_threadpool(poweroff_vm)
+                    except Exception:
+                        pass
+
+                    if os.path.exists(temp_sysmon_dir):
+                        shutil.rmtree(temp_sysmon_dir, ignore_errors=True)
+        else:
             events.append({
                 "time": datetime.now().strftime("%H:%M:%S"),
-                "message": f"Analiza dynamiczna zakończona. Śledzone procesy w drzewie: {max(1, len(tracked_guids))}.",
-                "type": "Proces",
-            })
-
-        except Exception as box_err:
-            dynamic_status = "failed"
-            events.append({
-                "time": datetime.now().strftime("%H:%M:%S"),
-                "message": f"Ostrzeżenie piaskownicy VM: {str(box_err)}",
+                "message": "Analiza dynamiczna pominięta zgodnie z ustawieniami użytkownika.",
                 "type": "Zasoby",
             })
-        finally:
-            try:
-                if await run_in_threadpool(get_vm_state) != "poweroff":
-                    await run_in_threadpool(poweroff_vm)
-            except Exception:
-                pass
-
-            if os.path.exists(temp_sysmon_dir):
-                shutil.rmtree(temp_sysmon_dir, ignore_errors=True)
-
-        if autodelete.lower() == "true" and os.path.exists(file_path):
-            try:
-                os.remove(file_path)
-            except Exception:
-                pass
 
         elapsed_sec = round(time.monotonic() - analysis_start_time, 1)
         events.append({
@@ -556,9 +239,9 @@ async def analyze_file(
         })
 
         risk_level = calculate_risk_level(risk_score)
-        response_status = "completed" if dynamic_status == "completed" else "partial"
+        response_status = "completed" if dynamic_status in ("completed", "skipped") else "partial"
         response_message = (
-            "Analiza hybrydowa zakończona pomyślnie"
+            "Analiza zakończona pomyślnie"
             if response_status == "completed"
             else "Analiza częściowa — analiza statyczna zakończona, etap dynamiczny zgłosił ostrzeżenie"
         )
@@ -589,14 +272,21 @@ async def analyze_file(
             "events": events,
         }
 
-    except HTTPException as he:
-        raise he
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"BŁĄD SERWERA: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Błąd wewnętrzny serwera: {str(e)}")
+    finally:
+        if should_autodelete:
+            cleanup_uploaded_file(file_path)
 
 
-@app.get("/api/history")
+@app.get(
+    "/api/history",
+    summary="Zwraca listę zapisanych analiz",
+    description="Zwraca skróconą listę wykonanych analiz wraz z identyfikatorem, datą, rozmiarem oraz oceną ryzyka.",
+)
 async def get_history():
     summary_history = [
         {
@@ -605,99 +295,52 @@ async def get_history():
             "timestamp": item["timestamp"],
             "size_mb": item["size_mb"],
             "risk_level": item["risk_level"],
+            "risk_score": item.get("risk_score", 0),
+            "dynamic_analysis_status": item.get("dynamic_analysis_status", "unknown"),
         }
         for item in ANALYSIS_HISTORY
     ]
     return {"history": summary_history}
 
 
-@app.delete("/api/history")
+@app.get(
+    "/api/history/{analysis_id}",
+    summary="Zwraca pełne szczegóły wybranej analizy",
+    description="Zwraca kompletny rekord analizy (podsumowanie statyczne, hashe, IoC oraz pełną listę zdarzeń) dla wskazanego ID.",
+)
+async def get_history_detail(analysis_id: str):
+    target = next((item for item in ANALYSIS_HISTORY if item["id"] == analysis_id), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="Nie znaleziono analizy o takim ID.")
+    return target
+
+
+@app.delete(
+    "/api/history",
+    summary="Czyści historię analiz",
+    description="Usuwa wszystkie zapisane wpisy historii analiz z pamięci i pliku history.json.",
+)
 async def clear_history():
     ANALYSIS_HISTORY.clear()
     save_history(ANALYSIS_HISTORY)
     return {"status": "cleared"}
 
 
-@app.get("/api/report/{analysis_id}")
+@app.get(
+    "/api/report/{analysis_id}",
+    summary="Generuje i pobiera raport PDF dla wskazanej analizy",
+    description="Renderuje szablon HTML na podstawie wyników zapisanej analizy i zwraca gotowy plik PDF (application/pdf).",
+)
 async def download_report(analysis_id: str):
     target = next((item for item in ANALYSIS_HISTORY if item["id"] == analysis_id), None)
     if not target:
         raise HTTPException(status_code=404, detail="Nie znaleziono raportu o takim ID.")
 
     template_path = os.path.join(BASE_DIR, "report_template.html")
-    with open(template_path, "r", encoding="utf-8") as f:
-        template_content = f.read()
-
-    sysmon_rows = ""
-    other_events_rows = ""
-
-    for e in target["events"]:
-        tag_class = "tag-process"
-        if e["type"] == "Plik":
-            tag_class = "tag-file"
-        elif e["type"] == "Sieć":
-            tag_class = "tag-network"
-        elif e["type"] == "Zasoby":
-            tag_class = "tag-resources"
-
-        msg_str = str(e["message"])
-        row_html = (
-            f"<tr>"
-            f"<td>{html.escape(str(e['time']))}</td>"
-            f"<td>{html.escape(msg_str)}</td>"
-            f"<td><span class='tag {tag_class}'>{html.escape(str(e['type']))}</span></td>"
-            f"</tr>"
-        )
-        if msg_str.startswith("[Sysmon]"):
-            sysmon_rows += row_html
-        else:
-            other_events_rows += row_html
-
-    if not sysmon_rows:
-        sysmon_rows = "<tr><td colspan='3'>Brak zarejestrowanych zdarzeń Sysmon dla tej próbki.</td></tr>"
-    if not other_events_rows:
-        other_events_rows = "<tr><td colspan='3'>Brak dodatkowych zdarzeń.</td></tr>"
-
-    static_data = target.get("static_analysis") or {}
-    static_items = [
-        ("MD5", static_data.get("md5", "brak danych")),
-        ("SHA-256", static_data.get("sha256", "brak danych")),
-        ("Liczba sekcji PE", static_data.get("sections_count", "brak danych")),
-        ("Liczba importów", static_data.get("imports_count", "brak danych")),
-        ("Podpis Authenticode", static_data.get("authenticode", "brak danych")),
-    ]
-    static_rows = "".join(
-        f"<tr><td><strong>{html.escape(str(k))}</strong></td><td>{html.escape(str(v))}</td></tr>"
-        for k, v in static_items
+    pdf_bytes, safe_pdf_name = await run_in_threadpool(
+        build_report_pdf, target, template_path
     )
 
-    risk_class = "risk-low"
-    if target["risk_level"] == "Średnie":
-        risk_class = "risk-medium"
-    elif target["risk_level"] == "Wysokie":
-        risk_class = "risk-high"
-
-    risk_score_val = target.get("risk_score", "brak danych")
-    dyn_status_val = target.get("dynamic_analysis_status", "brak danych")
-
-    final_html = (
-        template_content
-        .replace("{filename}", html.escape(target["filename"]))
-        .replace("{timestamp}", html.escape(target["timestamp"]))
-        .replace("{analysis_id}", html.escape(target["id"]))
-        .replace("{size_mb}", str(target["size_mb"]))
-        .replace("{risk_level}", html.escape(target["risk_level"]))
-        .replace("{risk_class}", risk_class)
-        .replace("{risk_score}", html.escape(str(risk_score_val)))
-        .replace("{dynamic_status}", html.escape(str(dyn_status_val)))
-        .replace("{static_rows}", static_rows)
-        .replace("{sysmon_rows}", sysmon_rows)
-        .replace("{events_rows}", other_events_rows)
-    )
-
-    pdf_bytes = await run_in_threadpool(render_pdf_sync, final_html)
-
-    safe_pdf_name = f"raport_{os.path.splitext(target['filename'])[0]}_{target['id']}.pdf"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",

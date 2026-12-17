@@ -2,33 +2,33 @@ import json
 from pathlib import Path
 import subprocess
 import time
+
 from .config import (
+    GUEST_ADDITIONS_TIMEOUT,
+    GUEST_PASS,
+    GUEST_SYSMON_JSON,
+    GUEST_SYSMON_SCRIPT,
+    GUEST_TEMP_DIR,
+    GUEST_USER,
+    VBOX_COMMAND_TIMEOUT,
     VBOXMANAGE,
     VM_NAME,
-    VM_START_TIMEOUT,
     VM_SHUTDOWN_TIMEOUT,
+    VM_START_TIMEOUT,
     VM_STATE_TIMEOUT,
-    VBOX_COMMAND_TIMEOUT,
 )
-
-# Dane logowania do systemu gościa
-GUEST_USER = "SandboxUser"
-GUEST_PASS = "DAO2026!"
 
 
 class VirtualBoxError(Exception):
     """Błąd komunikacji z VirtualBox."""
-    pass
 
 
 class VirtualBoxCommandError(VirtualBoxError):
     """Polecenie VBoxManage zakończyło się błędem."""
-    pass
 
 
 class VirtualBoxTimeoutError(VirtualBoxError):
     """Przekroczono czas oczekiwania na polecenie."""
-    pass
 
 
 def check_vbox_available() -> bool:
@@ -109,7 +109,7 @@ def get_vm_state() -> str:
     return str(state)
 
 
-def wait_for_guest_additions(timeout: int = 120) -> bool:
+def wait_for_guest_additions(timeout: int = GUEST_ADDITIONS_TIMEOUT) -> bool:
     """Czeka, aż Windows i Guest Additions będą gotowe na polecenia."""
     deadline = time.monotonic() + timeout
     last_error = None
@@ -126,7 +126,7 @@ def wait_for_guest_additions(timeout: int = 120) -> bool:
                 "guestcontrol", VM_NAME, "run",
                 "--username", GUEST_USER,
                 "--password", GUEST_PASS,
-                "--exe", "C:\\Windows\\System32\\cmd.exe",
+                "--exe", r"C:\Windows\System32\cmd.exe",
                 "--", "cmd.exe", "/c", "echo ready",
             )
             return True
@@ -143,21 +143,19 @@ def wait_for_guest_additions(timeout: int = 120) -> bool:
     )
 
 
-def copy_file_to_guest(host_path: str, guest_path: str = "C:\\Temp"):
-    """Kopiuje badaną próbkę z hosta do maszyny wirtualnej."""
+def copy_file_to_guest(host_path: str, guest_path: str = GUEST_TEMP_DIR) -> str:
+    """Kopiuje badaną próbkę z hosta do maszyny wirtualnej (bez ponownego czekania na GA)."""
     source = Path(host_path)
-
     if not source.is_file():
         raise FileNotFoundError(f"Nie znaleziono pliku: {host_path}")
 
-    wait_for_guest_additions(timeout=120)
-    clean_guest_dir = guest_path.rstrip("\\/") or "C:\\Temp"
+    clean_guest_dir = guest_path.rstrip("\\/") or GUEST_TEMP_DIR
 
     run_vbox_command(
         "guestcontrol", VM_NAME, "run",
         "--username", GUEST_USER,
         "--password", GUEST_PASS,
-        "--exe", "C:\\Windows\\System32\\cmd.exe",
+        "--exe", r"C:\Windows\System32\cmd.exe",
         "--", "cmd.exe", "/c", f'if not exist "{clean_guest_dir}" mkdir "{clean_guest_dir}"',
     )
 
@@ -170,6 +168,7 @@ def copy_file_to_guest(host_path: str, guest_path: str = "C:\\Temp"):
         str(source.resolve()),
         guest_target_file,
     )
+    return guest_target_file
 
 
 def run_sample_in_guest(guest_exe_path: str):
@@ -187,10 +186,10 @@ def run_sample_in_guest(guest_exe_path: str):
 
 def export_and_fetch_sysmon_json(
     host_dest_json: str,
-    guest_script_path: str = r"C:\SandboxTools\Export-Sysmon.ps1",
-    guest_json_path: str = r"C:\SandboxTools\sysmon_events.json",
+    guest_script_path: str = GUEST_SYSMON_SCRIPT,
+    guest_json_path: str = GUEST_SYSMON_JSON,
 ) -> str:
-    """Uruchamia Export-Sysmon.ps1 w VM i kopiuje wynikowy plik JSON na hosta."""
+    """Uruchamia skrypt eksportu Sysmon w VM i kopiuje wynikowy plik JSON na hosta."""
     destination = Path(host_dest_json)
     destination.parent.mkdir(parents=True, exist_ok=True)
 
@@ -213,9 +212,7 @@ def export_and_fetch_sysmon_json(
     )
 
     if not destination.is_file():
-        raise FileNotFoundError(
-            f"Nie znaleziono pobranego pliku: {destination}"
-        )
+        raise FileNotFoundError(f"Nie znaleziono pobranego pliku: {destination}")
 
     return str(destination.resolve())
 

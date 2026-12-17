@@ -1,1 +1,176 @@
-[]
+[
+  {
+    "id": "2b553288",
+    "filename": "procexp.exe",
+    "timestamp": "2026-12-17 17:05:35",
+    "size_mb": 5.07,
+    "risk_level": "Niskie",
+    "risk_score": 3,
+    "dynamic_analysis_status": "failed",
+    "static_analysis": {
+      "md5": "c43d59182a58ca149df776e424287fae",
+      "sha256": "2d646e835d45cef90a74344079072b1dd88de03aa3c98b7e3b5ff0e1c59b12bb",
+      "sections_count": 6,
+      "imports_count": 697,
+      "authenticode": "Obecny katalog certyfikatu",
+      "urls": [
+        "https://www.sysinternals.com"
+      ],
+      "ips": [],
+      "behaviors": [
+        "currentversion\\run (Ścieżka autostartu w rejestrze)",
+        "powershell (Odwołanie do PowerShell)",
+        "isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))"
+      ],
+      "urls_count": 1,
+      "ips_count": 0,
+      "suspicious_behaviors_count": 3
+    },
+    "events": [
+      {
+        "time": "17:02:45",
+        "message": "Wgrano plik (procexp.exe). SHA-256: 2d646e835d45cef90a74344079072b1dd88de03aa3c98b7e3b5ff0e1c59b12bb",
+        "type": "Plik"
+      },
+      {
+        "time": "17:02:45",
+        "message": "MD5: c43d59182a58ca149df776e424287fae",
+        "type": "Plik"
+      },
+      {
+        "time": "17:02:45",
+        "message": "Wykryte adresy URL w pliku (1): https://www.sysinternals.com",
+        "type": "Sieć"
+      },
+      {
+        "time": "17:02:45",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), powershell (Odwołanie do PowerShell), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "17:02:45",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "17:02:45",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 6",
+        "type": "Proces"
+      },
+      {
+        "time": "17:02:45",
+        "message": "Wykryte podejrzane funkcje API (6): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: LoadLibraryW, KERNEL32.dll: VirtualAlloc, KERNEL32.dll: VirtualProtect, KERNEL32.dll: LoadLibraryExA",
+        "type": "Proces"
+      },
+      {
+        "time": "17:02:45",
+        "message": "Liczba wykrytych importów łącznie: 697",
+        "type": "Plik"
+      },
+      {
+        "time": "17:02:47",
+        "message": "Stan VM przed przywróceniem: poweroff. Przywracanie czystego stanu VM (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "17:05:32",
+        "message": "Ostrzeżenie piaskownicy VM: 'NoneType' object has no attribute 'strip'",
+        "type": "Zasoby"
+      },
+      {
+        "time": "17:05:35",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 170.4s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "749e152c",
+    "filename": "autorunsc.exe",
+    "timestamp": "2026-12-17 16:46:24",
+    "size_mb": 1.28,
+    "risk_level": "Niskie",
+    "risk_score": 3,
+    "dynamic_analysis_status": "skipped",
+    "static_analysis": {
+      "md5": "548de0011ba3fd7e368340f2aa6be912",
+      "sha256": "f06ba3a8b1e0c047717146678f12fb5054c7dd36546c34be0c34d3dd702662a1",
+      "sections_count": 5,
+      "imports_count": 231,
+      "authenticode": "Obecny katalog certyfikatu",
+      "urls": [
+        "https://www.sysinternals.com",
+        "https://www.virustotal.com/about/terms-of-service"
+      ],
+      "ips": [
+        "5.2.3.5",
+        "5.5.7.3",
+        "5.5.8.2"
+      ],
+      "behaviors": [
+        "currentversion\\run (Ścieżka autostartu w rejestrze)",
+        "isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))"
+      ],
+      "urls_count": 2,
+      "ips_count": 3,
+      "suspicious_behaviors_count": 2
+    },
+    "events": [
+      {
+        "time": "16:46:23",
+        "message": "Wgrano plik (autorunsc.exe). SHA-256: f06ba3a8b1e0c047717146678f12fb5054c7dd36546c34be0c34d3dd702662a1",
+        "type": "Plik"
+      },
+      {
+        "time": "16:46:23",
+        "message": "MD5: 548de0011ba3fd7e368340f2aa6be912",
+        "type": "Plik"
+      },
+      {
+        "time": "16:46:23",
+        "message": "Wykryte adresy URL w pliku (2): https://www.sysinternals.com, https://www.virustotal.com/about/terms-of-service",
+        "type": "Sieć"
+      },
+      {
+        "time": "16:46:23",
+        "message": "Wykryte adresy IP w pliku (3): 5.2.3.5, 5.5.7.3, 5.5.8.2",
+        "type": "Sieć"
+      },
+      {
+        "time": "16:46:23",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "16:46:23",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "16:46:23",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 5",
+        "type": "Proces"
+      },
+      {
+        "time": "16:46:23",
+        "message": "Wykryte podejrzane funkcje API (3): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: GetProcAddress, KERNEL32.dll: LoadLibraryW",
+        "type": "Proces"
+      },
+      {
+        "time": "16:46:23",
+        "message": "Liczba wykrytych importów łącznie: 231",
+        "type": "Plik"
+      },
+      {
+        "time": "16:46:24",
+        "message": "Analiza dynamiczna pominięta zgodnie z ustawieniami użytkownika.",
+        "type": "Zasoby"
+      },
+      {
+        "time": "16:46:24",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 0.9s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  }
+]
