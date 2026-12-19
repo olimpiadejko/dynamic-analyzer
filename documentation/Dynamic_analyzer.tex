@@ -720,16 +720,210 @@ Poprawność działania silnika hybrydowego oraz kalibrację wag przetestowano m
 
 
 \subsection{Testowanie funkcjonalne}
-% do uzupełnienia
+Testowanie funkcjonalne przeprowadzono w celu sprawdzenia, czy aplikacja Dynamic Analyzer realizuje najważniejsze funkcje dostępne z poziomu interfejsu użytkownika. Weryfikacji poddano przede wszystkim walidację przesyłanych plików, przebieg analizy, prezentację wyników, zapisywanie historii oraz generowanie raportów PDF.
 
 \textbf{Zakres testów:}
-% do uzupełnienia
+\begin{itemize}
+    \item sprawdzenie poprawności walidacji przesyłanych plików,
+    \item weryfikacja uruchamiania analizy pliku EXE,
+    \item sprawdzenie prezentacji wyników analizy i poziomu ryzyka,
+    \item weryfikacja zapisywania wyników w historii,
+    \item sprawdzenie generowania i pobierania raportów PDF.
+\end{itemize}
 
 \textbf{Przypadki testowe:}
-% do uzupełnienia
+\paragraph{Test F01 -- Odrzucanie plików o nieobsługiwanym formacie}
 
-% Wyniki testów:
-% do uzupełnienia
+\textbf{Cel testu:} Sprawdzenie, czy aplikacja prawidłowo
+odrzuca pliki, które nie są plikami wykonywalnymi EXE.
+
+\textbf{Warunki początkowe:} Uruchomiona aplikacja
+Dynamic Analyzer oraz przygotowany plik tekstowy
+z rozszerzeniem \texttt{.txt}.
+
+\textbf{Przebieg testu:}
+\begin{enumerate}
+    \item Otwarcie aplikacji w przeglądarce internetowej.
+    \item Próba wybrania i przesłania pliku tekstowego
+    z poziomu interfejsu użytkownika.
+    \item Obserwacja komunikatu wyświetlonego przez aplikację.
+\end{enumerate}
+
+\textbf{Oczekiwany rezultat:} Aplikacja odrzuca plik
+z nieobsługiwanym rozszerzeniem, wyświetla komunikat
+informujący o niedozwolonym formacie i nie rozpoczyna analizy.
+
+\textbf{Otrzymany rezultat:} Aplikacja wyświetliła komunikat
+„Dozwolone są wyłącznie pliki z rozszerzeniem .exe”.
+Analiza nie została rozpoczęta, pasek postępu pozostał
+na poziomie 0\%, a tabela zdarzeń nie zawierała wyników.
+
+\textbf{Wynik testu:} PASS -- aplikacja prawidłowo
+odrzuciła plik o nieobsługiwanym formacie.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{test_f01.png}
+    \caption{Wynik testu F01 -- odrzucenie pliku
+    z nieobsługiwanym formatem}
+    \label{fig:test-f01}
+\end{figure}
+
+
+
+\paragraph{Test F02 -- Przeprowadzenie analizy poprawnego pliku EXE}
+
+\textbf{Cel testu:} Sprawdzenie, czy aplikacja umożliwia
+przesłanie poprawnego pliku wykonywalnego EXE, przeprowadzenie
+jego analizy oraz wyświetlenie uzyskanych wyników.
+
+\textbf{Warunki początkowe:} Uruchomiona aplikacja
+Dynamic Analyzer, działająca maszyna wirtualna
+MiniSandbox-Windows oraz przygotowany, znany i bezpieczny
+plik wykonywalny EXE.
+
+\textbf{Przebieg testu:}
+\begin{enumerate}
+    \item Otwarcie aplikacji w przeglądarce internetowej.
+    \item Wybranie poprawnego pliku EXE.
+    \item Rozpoczęcie analizy za pomocą interfejsu użytkownika.
+    \item Oczekiwanie na zakończenie analizy.
+    \item Sprawdzenie, czy aplikacja wyświetliła wyniki,
+    w tym ocenę ryzyka oraz zarejestrowane zdarzenia.
+\end{enumerate}
+
+\textbf{Oczekiwany rezultat:} Aplikacja przyjmuje poprawny
+plik EXE, rozpoczyna jego analizę, a po jej zakończeniu
+wyświetla podsumowanie, ocenę ryzyka oraz tabelę
+zarejestrowanych zdarzeń.
+
+\textbf{Otrzymany rezultat:} Aplikacja zaakceptowała
+przesłany plik wykonywalny Git-2.56.1.2-64-bit.exe
+i przeprowadziła analizę hybrydową. Proces zakończył
+się pomyślnie, a pasek postępu osiągnął wartość 100\%.
+Interfejs wyświetlił ocenę ryzyka na poziomie Wysokim
+(8 punktów) oraz 14 zarejestrowanych zdarzeń:
+4 w kategorii Pliki, 5 w kategorii Procesy,
+1 w kategorii Sieć i 4 w kategorii Zasoby.
+Całkowity czas analizy wyniósł 58,85 sekundy.
+Wyniki zostały zaprezentowane w tabeli zdarzeń.
+
+\textbf{Wynik testu:} PASS -- aplikacja prawidłowo
+przyjęła plik EXE, przeprowadziła analizę hybrydową
+i wyświetliła jej podsumowanie oraz zarejestrowane zdarzenia.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{test_f02.png}
+    \caption{Wynik testu F02 -- przeprowadzenie analizy
+    poprawnego pliku EXE}
+    \label{fig:test-f02}
+\end{figure}
+
+
+
+\paragraph{Test F03 -- Zapisywanie i wyświetlanie historii analiz}
+
+\textbf{Cel testu:} Sprawdzenie, czy aplikacja zapisuje
+przeprowadzone analizy w historii oraz umożliwia
+użytkownikowi wyświetlenie informacji o wcześniejszych
+analizach.
+
+\textbf{Warunki początkowe:} Uruchomiona aplikacja
+Dynamic Analyzer oraz przeprowadzona wcześniej analiza
+pliku wykonywalnego EXE.
+
+\textbf{Przebieg testu:}
+\begin{enumerate}
+    \item Otwarcie aplikacji Dynamic Analyzer.
+    \item Przejście do zakładki „Historia”.
+    \item Sprawdzenie, czy na liście znajduje się
+    wcześniej przeprowadzona analiza pliku
+    \texttt{Git-2.56.1.2-64-bit.exe}.
+    \item Weryfikacja informacji prezentowanych
+    dla zapisanej analizy.
+    \item Sprawdzenie, czy możliwe jest otwarcie
+    szczegółów wcześniejszej analizy, jeśli
+    aplikacja udostępnia taką funkcjonalność.
+\end{enumerate}
+
+\textbf{Oczekiwany rezultat:} W historii widoczny jest
+wcześniej przeanalizowany plik wraz z informacjami
+o analizie, takimi jak nazwa pliku, data wykonania
+oraz poziom ryzyka. Użytkownik może odnaleźć
+wcześniejszą analizę.
+
+\textbf{Otrzymany rezultat:} W zakładce „Historia”
+widoczny był wpis dotyczący wcześniej przeprowadzonej
+analizy pliku \texttt{Git-2.56.1.2-64-bit.exe}.
+Zapis zawierał datę i godzinę analizy
+(2026-12-19, 11:06:01), nazwę pliku, jego rozmiar
+(71,76 MB) oraz poziom ryzyka (Wysokie).
+Przy wpisie dostępne były opcje „Podgląd” i „PDF”,
+umożliwiające dalszą pracę z zapisanym wynikiem.
+
+\textbf{Wynik testu:} PASS -- aplikacja prawidłowo
+zapisała i wyświetliła wcześniejszą analizę
+w historii.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{test_f03.png}
+    \caption{Wynik testu F03 -- wyświetlenie historii analiz}
+    \label{fig:test-f03}
+\end{figure}
+
+
+\paragraph{Test F04 -- Generowanie i pobieranie raportu PDF}
+
+\textbf{Cel testu:} Sprawdzenie, czy aplikacja umożliwia
+wygenerowanie i pobranie raportu PDF zawierającego
+wyniki przeprowadzonej analizy.
+
+\textbf{Warunki początkowe:} Uruchomiona aplikacja
+Dynamic Analyzer oraz dostępny zapis wcześniejszej
+analizy pliku wykonywalnego EXE w historii.
+
+\textbf{Przebieg testu:}
+\begin{enumerate}
+    \item Przejście do zakładki „Historia”.
+    \item Znalezienie wpisu dotyczącego analizy pliku
+    \texttt{Git-2.56.1.2-64-bit.exe}.
+    \item Kliknięcie przycisku „PDF” znajdującego się
+    przy wybranym wpisie.
+    \item Sprawdzenie, czy raport został pobrany
+    na komputer.
+    \item Otwarcie pobranego dokumentu PDF i sprawdzenie,
+    czy można go poprawnie wyświetlić.
+\end{enumerate}
+
+\textbf{Oczekiwany rezultat:} Aplikacja generuje
+i udostępnia raport PDF dotyczący wybranej analizy.
+Dokument zostaje pobrany na komputer, otwiera się
+bez błędów i zawiera informacje dotyczące analizowanego
+pliku oraz wyniki przeprowadzonej analizy.
+
+\textbf{Otrzymany rezultat:} Po kliknięciu przycisku
+„PDF” aplikacja wygenerowała i pobrała raport
+dotyczący analizy pliku
+\texttt{Git-2.56.1.2-64-bit.exe}.
+Pobrany dokument miał rozmiar 386 kB
+i otworzył się poprawnie, bez wystąpienia błędów.
+W raporcie dostępne były informacje dotyczące
+przeprowadzonej analizy.
+
+\textbf{Wynik testu:} PASS -- aplikacja prawidłowo
+wygenerowała i udostępniła raport PDF, który
+został pobrany i otwarty bez błędów.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{test_f04.png}
+    \caption{Wynik testu F04 -- pobranie i otwarcie
+    raportu PDF}
+    \label{fig:test-f04}
+\end{figure}
+
 
 
 \subsection{Testowanie wydajnościowe}
