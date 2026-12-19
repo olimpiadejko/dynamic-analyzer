@@ -1,5 +1,188 @@
 [
   {
+    "id": "fcda82c9",
+    "filename": "autorunsc64.exe",
+    "timestamp": "2026-12-19 16:00:59",
+    "size_mb": 1.41,
+    "risk_level": "Niskie",
+    "risk_score": 3,
+    "dynamic_analysis_status": "failed",
+    "static_analysis": {
+      "md5": "5dbb4701500537fdaa79efbff1c2545a",
+      "sha256": "04d022acdabfed65b79e52b92ffb95055901a708332fc24182180ee814f2fc33",
+      "sections_count": 6,
+      "imports_count": 239,
+      "authenticode": "Obecny katalog certyfikatu",
+      "urls": [
+        "https://www.sysinternals.com",
+        "https://www.virustotal.com/about/terms-of-service"
+      ],
+      "ips": [
+        "5.2.3.5",
+        "5.5.7.3",
+        "5.5.8.2"
+      ],
+      "behaviors": [
+        "currentversion\\run (Ścieżka autostartu w rejestrze)",
+        "isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))"
+      ],
+      "urls_count": 2,
+      "ips_count": 3,
+      "suspicious_behaviors_count": 2
+    },
+    "events": [
+      {
+        "time": "15:58:58",
+        "message": "Wgrano plik (autorunsc64.exe). SHA-256: 04d022acdabfed65b79e52b92ffb95055901a708332fc24182180ee814f2fc33",
+        "type": "Plik"
+      },
+      {
+        "time": "15:58:58",
+        "message": "MD5: 5dbb4701500537fdaa79efbff1c2545a",
+        "type": "Plik"
+      },
+      {
+        "time": "15:58:58",
+        "message": "Wykryte adresy URL w pliku (2): https://www.sysinternals.com, https://www.virustotal.com/about/terms-of-service",
+        "type": "Sieć"
+      },
+      {
+        "time": "15:58:58",
+        "message": "Wykryte adresy IP w pliku (3): 5.2.3.5, 5.5.7.3, 5.5.8.2",
+        "type": "Sieć"
+      },
+      {
+        "time": "15:58:58",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "15:58:58",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "15:58:58",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 6",
+        "type": "Proces"
+      },
+      {
+        "time": "15:58:58",
+        "message": "Wykryte podejrzane funkcje API (3): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: GetProcAddress, KERNEL32.dll: LoadLibraryW",
+        "type": "Proces"
+      },
+      {
+        "time": "15:58:58",
+        "message": "Liczba wykrytych importów łącznie: 239",
+        "type": "Plik"
+      },
+      {
+        "time": "15:59:00",
+        "message": "Stan VM przed przywróceniem: poweroff. Przywracanie czystego stanu VM (snapshot 'CzystyStan_Sysmon')...",
+        "type": "Proces"
+      },
+      {
+        "time": "16:00:59",
+        "message": "Ostrzeżenie piaskownicy VM: Maszyna wirtualna przestała działać podczas oczekiwania na Guest Additions (stan: poweroff).",
+        "type": "Zasoby"
+      },
+      {
+        "time": "16:00:59",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 121.2s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
+    "id": "571a2e24",
+    "filename": "autorunsc64.exe",
+    "timestamp": "2026-12-19 15:59:24",
+    "size_mb": 1.41,
+    "risk_level": "Niskie",
+    "risk_score": 3,
+    "dynamic_analysis_status": "skipped",
+    "static_analysis": {
+      "md5": "5dbb4701500537fdaa79efbff1c2545a",
+      "sha256": "04d022acdabfed65b79e52b92ffb95055901a708332fc24182180ee814f2fc33",
+      "sections_count": 6,
+      "imports_count": 239,
+      "authenticode": "Obecny katalog certyfikatu",
+      "urls": [
+        "https://www.sysinternals.com",
+        "https://www.virustotal.com/about/terms-of-service"
+      ],
+      "ips": [
+        "5.2.3.5",
+        "5.5.7.3",
+        "5.5.8.2"
+      ],
+      "behaviors": [
+        "currentversion\\run (Ścieżka autostartu w rejestrze)",
+        "isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))"
+      ],
+      "urls_count": 2,
+      "ips_count": 3,
+      "suspicious_behaviors_count": 2
+    },
+    "events": [
+      {
+        "time": "15:59:23",
+        "message": "Wgrano plik (autorunsc64.exe). SHA-256: 04d022acdabfed65b79e52b92ffb95055901a708332fc24182180ee814f2fc33",
+        "type": "Plik"
+      },
+      {
+        "time": "15:59:23",
+        "message": "MD5: 5dbb4701500537fdaa79efbff1c2545a",
+        "type": "Plik"
+      },
+      {
+        "time": "15:59:23",
+        "message": "Wykryte adresy URL w pliku (2): https://www.sysinternals.com, https://www.virustotal.com/about/terms-of-service",
+        "type": "Sieć"
+      },
+      {
+        "time": "15:59:23",
+        "message": "Wykryte adresy IP w pliku (3): 5.2.3.5, 5.5.7.3, 5.5.8.2",
+        "type": "Sieć"
+      },
+      {
+        "time": "15:59:23",
+        "message": "Podejrzane ciągi znaków w pliku: currentversion\\run (Ścieżka autostartu w rejestrze), isdebuggerpresent (Wykrywanie debuggera (Anti-Debug))",
+        "type": "Proces"
+      },
+      {
+        "time": "15:59:23",
+        "message": "Plik zawiera certyfikat podpisu cyfrowego (Authenticode).",
+        "type": "Plik"
+      },
+      {
+        "time": "15:59:23",
+        "message": "Przeanalizowano nagłówek PE. Liczba sekcji: 6",
+        "type": "Proces"
+      },
+      {
+        "time": "15:59:23",
+        "message": "Wykryte podejrzane funkcje API (3): KERNEL32.dll: LoadLibraryExW, KERNEL32.dll: GetProcAddress, KERNEL32.dll: LoadLibraryW",
+        "type": "Proces"
+      },
+      {
+        "time": "15:59:23",
+        "message": "Liczba wykrytych importów łącznie: 239",
+        "type": "Plik"
+      },
+      {
+        "time": "15:59:24",
+        "message": "Analiza dynamiczna pominięta zgodnie z ustawieniami użytkownika.",
+        "type": "Zasoby"
+      },
+      {
+        "time": "15:59:24",
+        "message": "Podsumowanie sesji: Całkowity czas analizy: 1.1s | Punkty ryzyka: 3",
+        "type": "Zasoby"
+      }
+    ]
+  },
+  {
     "id": "2b553288",
     "filename": "procexp.exe",
     "timestamp": "2026-12-17 17:05:35",

@@ -78,13 +78,13 @@ Głównym celem projektu jest opracowanie nowoczesnego, zintegrowanego narzędzi
 Zaimplementowane funkcjonalności aplikacji: 
 \begin{enumerate}
 \item \textbf{Wybór programu testowego:} Interfejs webowy umożliwiający wskazanie pliku wykonywalnego za pomocą przeciągania (drag-and-drop) lub okna wyboru systemu.
-\item \textbf{Uruchomienie analizy:} rozpoczęcie kontrolowanego wykonania wybranego programu. 
+\item \textbf{Uruchomienie analizy hybrydowej lub wyłącznie statycznej:} Rozpoczęcie analizy pliku wykonywalnego z możliwością wyboru w ustawieniach, czy próbka ma zostać dodatkowo uruchomiona w piaskownicy maszyny wirtualnej (\texttt{run\_dynamic}). 
 \item \textbf{Obliczanie sum kontrolnych:} Automatyczne generowanie unikalnych kryptograficznych identyfikatorów pliku w standardzie MD5 oraz SHA-256.
-\item \textbf{Monitorowanie plików:} wykrywanie wybranych operacji, takich jak tworzenie i modyfikowanie plików w obserwowanym katalogu. 
+\item \textbf{Monitorowanie plików:} Wykrywanie operacji tworzenia oraz usuwania plików w systemie gościa na podstawie zdarzeń Sysmon (Event ID 11, 23, 26). 
 \item \textbf{Inspekcja struktury PE (Portable Executable):} Odczyt nagłówków, liczby sekcji oraz daty kompilacji pliku za pomocą biblioteki \texttt{pefile} \cite{saini2014}.
 \index{Pliki PE}
-\item \textbf{Monitorowanie procesów:} zbieranie podstawowych informacji o analizowanym procesie oraz wybranych procesach potomnych. 
-\item \textbf{Monitorowanie sieci:} rejestrowanie kontrolowanych połączeń sieciowych wykonywanych przez program testowy. 
+\item \textbf{Monitorowanie procesów:} Zbieranie informacji o analizowanym procesie oraz wszystkich procesach potomnych (Event ID 1, 5, 8, 10). 
+\item \textbf{Monitorowanie sieci i zapytań DNS:} Wykrywanie zakodowanych adresów URL i IPv4 w pliku binarnym oraz rejestrowanie zapytań DNS wykonywanych przez badany proces w piaskownicy (Sysmon Event ID 22). 
 \item \textbf{Analiza entropii Shannona:} Matematyczne badanie rozkładu bajtów w sekcjach pliku w zakresie od $0.0$ do $8.0$ w celu wykrycia upakowania, zaciemnienia lub szyfrowania kodu \cite{shannon1948} (próg alarmowy $H(X) > 7.2$).
 \index{Entropia Shannona}
 
@@ -111,18 +111,18 @@ gdzie:
     \item $N$ -- całkowita liczba bajtów w~analizowanej sekcji.
 \end{itemize}
 
-\item \textbf{Kategoryzacja i detekcja niebezpiecznych API:} Skanowanie tabeli importów pod kątem obecności funkcji wysokiego ryzyka (np. iniekcje kodu takie jak \texttt{VirtualAlloc}, \texttt{CreateRemoteThread}, \texttt{LoadLibraryW}).
+\item \textbf{Kategoryzacja i detekcja niebezpiecznych API:} Skanowanie tabeli importów pod kątem obecności funkcji wysokiego ryzyka (domyślnie m.in. \texttt{VirtualAlloc}, \texttt{VirtualProtect}, \texttt{CreateRemoteThread}, \texttt{WriteProcessMemory}, \texttt{LoadLibrary}, \texttt{GetProcAddress}, \texttt{URLDownloadToFile}, \texttt{RegSetValue}, \texttt{ShellExecute} lub własnej listy użytkownika).
 \item \textbf{Hybrydowa ocena ryzyka (Risk Scoring Engine):} Algorytm agregujący punkty zagrożenia zarówno z analizy statycznej (entropia, podejrzane API, ciągi IOC, anomalie nagłówka PE), jak i dynamicznej (wstrzykiwanie wątków, dostęp do LSASS, modyfikacje rejestru, zapytania DNS) oraz klasyfikujący próbkę do jednego z trzech poziomów: \textit{Niskie} ($0\text{--}3$ pkt), \textit{Średnie} ($4\text{--}6$ pkt) lub \textit{Wysokie} ($\ge 7$ pkt).
 \index{Ocena ryzyka}
 \item \textbf{Kontrolowane uruchomienie w piaskownicy VM z mechanizmem Timeout:} Przywracanie czystego stanu maszyny wirtualnej ze snapshotu (\texttt{CzystyStan\_Sysmon}), przesłanie próbki przez \texttt{VBoxManage guestcontrol} oraz jej izolowane uruchomienie na określony przez użytkownika czas (domyślnie 5 sekund, zakres 1--60 s) przed twardym wyłączeniem maszyny (\texttt{poweroff}).
-\item \textbf{Prezentacja wyników i wizualizacja:} Interaktywna tabela zdarzeń z podziałem na kategorie (\textit{Pliki}, \textit{Procesy}, \textit{Sieć}, \textit{Zasoby}) oraz nowoczesna, kolorowa karta oceny ryzyka w interfejsie.
-\item \textbf{Generowanie raportu:} przygotowanie podsumowania przeprowadzonej analizy.   
-\item \textbf{Ekstrakcja wskaźników kompromitacji (IOC / Strings):} Skanowanie zawartości binarnej pliku wyrażeniami regularnymi w celu wykrycia zakodowanych adresów URL, adresów IP oraz sygnatur złośliwych zachowań (np. \texttt{vssadmin}, \texttt{bcdedit}, komendy PowerShell Base64, wykrywanie debuggera \texttt{IsDebuggerPresent} oraz wykrywanie środowisk wirtualnych \texttt{VBoxGuest}/\texttt{VMware}).
-\item \textbf{Weryfikacja podpisu cyfrowego i anomalii kompilacji:} Sprawdzanie obecności wpisu \textit{Authenticode} (obniżającego punktację ryzyka, bez pełnej walidacji kryptograficznej podpisu), detekcja fałszowania daty kompilacji (\textit{Timestomping} -- daty z przyszłości lub sprzed 1990 r.) oraz wykrywanie sekcji o zerowym rozmiarze na dysku i niezerowym w pamięci RAM (\texttt{SizeOfRawData == 0}).
-\item \textbf{Korelacja drzewa procesów w Sysmon:} Śledzenie nie tylko głównego pliku wykonywalnego, ale również wszystkich procesów potomnych poprzez rekurencyjne powiązanie identyfikatorów \texttt{ProcessGuid} oraz \texttt{ParentProcessGuid}.
+\item \textbf{Prezentacja wyników, filtrowanie i wyszukiwanie:} Interaktywna tabela zdarzeń z podziałem na kategorie (\textit{Pliki}, \textit{Procesy}, \textit{Sieć}, \textit{Zasoby}), wyszukiwarką tekstową w czasie rzeczywistym (\texttt{\#events-search}) oraz nowoczesną, kolorową kartą oceny ryzyka w interfejsie.
+\item \textbf{Generowanie raportu:} Przygotowanie podsumowania przeprowadzonej analizy z podziałem na parametry analizy statycznej, zdarzenia Sysmon oraz pozostałe zdarzenia analizy.   
+\item \textbf{Ekstrakcja wskaźników kompromitacji (IOC / Strings):} Skanowanie zawartości binarnej pliku wyrażeniami regularnymi w celu wykrycia zakodowanych adresów URL, adresów IPv4 oraz sygnatur złośliwych zachowań (np. \texttt{vssadmin}, \texttt{wbadmin}, \texttt{bcdedit}, komendy PowerShell Base64, wykrywanie debuggera \texttt{IsDebuggerPresent} oraz wykrywanie środowisk wirtualnych \texttt{VBoxGuest}/\texttt{VMware}).
+\item \textbf{Weryfikacja podpisu cyfrowego i anomalii kompilacji:} Sprawdzanie obecności wpisu \textit{Authenticode} (obniżającego punktację ryzyka o 3 pkt, bez pełnej walidacji kryptograficznej podpisu), detekcja fałszowania daty kompilacji (\textit{Timestomping} -- daty z przyszłości lub sprzed 1990 r.) oraz wykrywanie sekcji o zerowym rozmiarze na dysku i niezerowym w pamięci RAM (\texttt{SizeOfRawData == 0}).
+\item \textbf{Korelacja drzewa procesów w Sysmon:} Śledzenie nie tylko głównego pliku wykonywalnego, ale również wszystkich procesów potomnych poprzez rekurencyjne powiązanie identyfikatorów \texttt{ProcessGuid}, \texttt{ParentProcessGuid} oraz \texttt{SourceProcessGuid}.
 \index{Sysmon}
-\item \textbf{Eksport raportów do PDF oraz historia analiz:} Automatyczne renderowanie profesjonalnego raportu w formacie A4 (PDF) z zachowaniem stylów CSS przy użyciu silnika Chromium (\texttt{Playwright}) oraz trwały zapis ostatnich 50 analiz w pliku \texttt{history.json}.
-\item \textbf{Panel konfiguracji użytkownika:} Możliwość dostosowania czasu obserwacji w piaskownicy, własnej listy monitorowanych funkcji API, automatycznego usuwania próbek, automatycznego pobierania raportu PDF oraz powiadomień dźwiękowych (Web Audio API) zapisywanych w \texttt{localStorage}.   
+\item \textbf{Eksport raportów do PDF, historia analiz oraz podgląd szczegółów:} Automatyczne renderowanie profesjonalnego raportu w formacie A4 (PDF) z zachowaniem stylów CSS przy użyciu silnika Chromium (\texttt{Playwright}), trwały zapis ostatnich 50 analiz w pliku \texttt{history.json} wraz z filtrowaniem historii, modalem podglądu szczegółów konkretnego skanowania (\texttt{GET /api/history/\{id\}}) oraz możliwością wyczyszczenia historii.
+\item \textbf{Panel konfiguracji użytkownika:} Możliwość dostosowania czasu obserwacji w piaskownicy, własnej listy monitorowanych funkcji API, włączania lub wyłączania analizy dynamicznej w VM (\texttt{run\_dynamic}), automatycznego usuwania próbek, automatycznego pobierania raportu PDF oraz powiadomień dźwiękowych (Web Audio API) zapisywanych w \texttt{localStorage}.   
 \end{enumerate}
 \vspace{2ex}
 Widok głównego ekranu aplikacji internetowej, umożliwiającego przesyłanie pliku wykonywalnego oraz filtrowanie zarejestrowanych zdarzeń według kategorii, przedstawiono na rysunku \ref{fig:interfejs-glowny}.
@@ -138,29 +138,27 @@ Widok głównego ekranu aplikacji internetowej, umożliwiającego przesyłanie p
 \label{sec:technologie}
 W realizacji projektu wykorzystano następujący stos technologiczny:
 \begin{itemize}
-\item \textbf{HTML} - strukturę interfejsu użytkownika. 
-\item \textbf{CSS} - wygląd i układ aplikacji. 
-\item \textbf{JavaScript} - obsługę interakcji użytkownika i aktualizację widoku. 
-\item \textbf{Python} - implementację logiki analizatora, uruchamianie programów testowych i opracowywanie wyników. 
+\item \textbf{HTML} -- strukturę interfejsu użytkownika. 
+\item \textbf{CSS} -- wygląd i układ aplikacji. 
+\item \textbf{JavaScript} -- obsługę interakcji użytkownika, filtrowania oraz aktualizację widoku. 
+\item \textbf{Python} -- implementację logiki analizatora, uruchamianie programów testowych i opracowywanie wyników. 
 \begin{itemize}
-\item \textbf{FastAPI} - nowoczesny, szybki framework webowy do budowy API.
-\item \textbf{pefile} - biblioteka do parsowania i analizy struktur plików PE (Portable Executable), używana do odczytu nagłówków, sekcji i tabeli importów.
-\item \textbf{Hashlib} - wbudowany moduł do obliczania kryptograficznych sum kontrolnych (MD5, SHA-256).
-\item \textbf{UUID (Universally Unique Identifier)} - standard generowania unikalnych identyfikatorów używany do bezpiecznego przechowywania wgrywanych plików na serwerze.
-\item \textbf{math} - wykorzystywany do obliczania entropii Shannona ($\log_2$).   
+\item \textbf{FastAPI oraz Starlette} -- nowoczesny, asynchroniczny framework webowy do budowy REST API z wykorzystaniem puli wątków (\texttt{run\_in\_threadpool}) oraz blokad współbieżności (\texttt{asyncio.Lock}).
+\item \textbf{pefile} -- biblioteka do parsowania i analizy struktur plików PE (Portable Executable), używana do odczytu nagłówków, sekcji i tabeli importów.
+\item \textbf{Hashlib} -- wbudowany moduł do obliczania kryptograficznych sum kontrolnych (MD5, SHA-256).
+\item \textbf{UUID (Universally Unique Identifier)} -- standard generowania unikalnych identyfikatorów używany do bezpiecznego przechowywania wgrywanych plików na serwerze oraz identyfikacji wpisów historii.
+\item \textbf{math} -- wykorzystywany do obliczania entropii Shannona ($\log_2$).   
 \end{itemize}
-\item \textbf{Oracle VM VirtualBox} - oprogramowanie do tworzenia
-i uruchamiania maszyn wirtualnych, wykorzystywane do przygotowania
-odizolowanego środowiska Windows na potrzeby analizy dynamicznej.
+\item \textbf{Oracle VM VirtualBox} -- oprogramowanie do tworzenia i uruchamiania maszyn wirtualnych, wykorzystywane do przygotowania odizolowanego środowiska Windows na potrzeby analizy dynamicznej.
 \index{Piaskownica!VirtualBox}
-\item \textbf{VBoxManage} - narzędzie wiersza poleceń VirtualBox, umożliwiające automatyzację zarządzania maszyną wirtualną, w tym sprawdzanie jej stanu, uruchamianie i zamykanie.
-\item \textbf{Sysmon} - narzędzie systemowe firmy Microsoft służące do rejestrowania wybranych zdarzeń systemowych w środowisku Windows. Zebrane zdarzenia będą wykorzystywane podczas analizy dynamicznej.
+\item \textbf{VBoxManage} -- narzędzie wiersza poleceń VirtualBox, umożliwiające automatyzację zarządzania maszyną wirtualną, w tym sprawdzanie jej stanu, przywracanie snapshotów, uruchamianie i zamykanie.
+\item \textbf{Sysmon} -- narzędzie systemowe firmy Microsoft służące do rejestrowania wybranych zdarzeń systemowych w środowisku Windows. Zebrane zdarzenia wykorzystywane są podczas analizy dynamicznej.
 \index{Piaskownica!Sysmon}
-\item \textbf{Playwright (Chromium Headless)} - biblioteka automatyzacji przeglądarki wykorzystywana po stronie serwera do konwersji wygenerowanego raportu HTML/CSS bezpośrednio do pliku PDF w formacie A4.
-\item \textbf{Wyrażenia regularne (\texttt{re}) i \texttt{json}} - moduły Pythona służące do statycznej ekstrakcji wskaźników IOC z plików binarnych oraz trwałej serializacji historii analiz.
-\item \textbf{Web Audio API oraz \texttt{localStorage}} - mechanizmy przeglądarkowe wykorzystywane we frontendzie do syntezy sygnałów dźwiękowych po zakończeniu skanowania oraz lokalnego przechowywania ustawień użytkownika.
-\item \textbf{Guest Additions / Guest Control} - mechanizm VirtualBox umożliwiający komunikację pomiędzy systemem hosta a systemem gościa, w tym przesyłanie plików do maszyny wirtualnej i odbieranie wyników analizy.
-\item \textbf{Git i GitHub} - wersjonowanie kodu oraz współpracę nad projektem. 
+\item \textbf{Playwright (Chromium Headless)} -- biblioteka automatyzacji przeglądarki wykorzystywana po stronie serwera do konwersji wygenerowanego raportu HTML/CSS bezpośrednio do pliku PDF w formacie A4.
+\item \textbf{Wyrażenia regularne (\texttt{re}), \texttt{html} i \texttt{json}} -- moduły Pythona służące do statycznej ekstrakcji wskaźników IOC z plików binarnych, bezpiecznego ucieczkowania danych w raportach HTML oraz trwałej serializacji historii analiz.
+\item \textbf{Web Audio API oraz \texttt{localStorage}} -- mechanizmy przeglądarkowe wykorzystywane we frontendzie do syntezy sygnałów dźwiękowych po zakończeniu skanowania oraz lokalnego przechowywania ustawień użytkownika.
+\item \textbf{Guest Additions / Guest Control} -- mechanizm VirtualBox umożliwiający komunikację pomiędzy systemem hosta a systemem gościa, w tym przesyłanie plików do maszyny wirtualnej, uruchamianie procesów i odbieranie wyników analizy.
+\item \textbf{Git i GitHub} -- wersjonowanie kodu oraz współpracę nad projektem. 
 \end{itemize}
 
 \newpage
@@ -168,46 +166,33 @@ odizolowanego środowiska Windows na potrzeby analizy dynamicznej.
 \label{sec:architektura}
 Opis modelu klient-serwer, na którym opiera się aplikacja:
 \begin{itemize}
-\item \textbf{Backend (FastAPI/Python):} Odpowiada za odbieranie żądań HTTP, walidację strumienia plików, zarządzanie bezpiecznym katalogiem tymczasowym oraz parsowanie nagłówków PE za pomocą biblioteki pefile.
+\item \textbf{Backend (FastAPI/Python):} Odpowiada za odbieranie żądań HTTP, walidację strumienia plików, zarządzanie bezpiecznym katalogiem tymczasowym, synchronizację dostępu do maszyny wirtualnej (\texttt{VM\_LOCK = asyncio.Lock()}), delegowanie zadań blokujących do puli wątków (\texttt{run\_in\_threadpool}) oraz koordynację modułów analitycznych i raportowych.
 \begin{enumerate}
-\item Odbiór i walidacja pliku (rozszerzenie .exe, limit 150 MB).   
-\item Zapis tymczasowy w folderze /uploads pod unikalną nazwą UUID.   
-\item Analiza statyczna: obliczenie MD5 i SHA-256.   Inspekcja struktury PE: odczyt nagłówka, daty kompilacji, wyliczenie entropii dla każdej sekcji, kategoryzacja importów DLL/API.   
+\item Odbiór i walidacja pliku (rozszerzenie \texttt{.exe}, rozmiar $> 0$ B i $\le 150$ MB).   
+\item Zapis tymczasowy w folderze \texttt{uploads/} pod unikalną nazwą UUID.   
+\item Analiza statyczna (\texttt{analyzer\_core.py}): obliczenie MD5 i SHA-256, ekstrakcja wskaźników IOC oraz inspekcja struktury PE (odczyt nagłówka, daty kompilacji, wpisu Authenticode, wyliczenie entropii dla każdej sekcji, kategoryzacja importów DLL/API).   
 \index{Analiza!statyczna}
-\item Obliczenie punktacji ryzyka i przypisanie etykiety słownej.   
-\item \textbf{Analiza dynamiczna w piaskownicy:} Przywrócenie snapshotu maszyny wirtualnej \texttt{MiniSandbox-Windows}, skopiowanie pliku do katalogu \texttt{C:\textbackslash Temp\textbackslash} w systemie gościa, uruchomienie próbki na czas \texttt{timeout}, a następnie eksport i pobranie logów Sysmon w formacie JSON.
+\item Obliczenie wstępnej punktacji ryzyka (\texttt{risk\_score}).   
+\item \textbf{Opcjonalna analiza dynamiczna w piaskownicy:} Jeżeli parametr \texttt{run\_dynamic} ma wartość \texttt{true}, przywracany jest snapshot maszyny wirtualnej \texttt{MiniSandbox-Windows}, plik jest kopiowany do katalogu \texttt{C:\textbackslash Temp\textbackslash} w systemie gościa, próbka uruchamiana jest na czas \texttt{timeout}, a następnie logi Sysmon są eksportowane, pobierane w formacie JSON i parsowane. W przypadku wyłączenia tej opcji etap otrzymuje status \texttt{skipped}, a w razie błędu środowiska VM -- status \texttt{failed} (przy zachowaniu wyników analizy statycznej).
 \index{Analiza!dynamiczna}
-\item Zwrócenie odpowiedzi JSON zawierającej listę zdarzeń (events) oraz poziom ryzyka (\texttt{risk\_level}) do frontendu.  
+\item Zwrócenie odpowiedzi JSON zawierającej status (\texttt{completed} lub \texttt{partial}), listę zdarzeń (\texttt{events}), wynik punktowy (\texttt{risk\_score}) oraz poziom ryzyka (\texttt{risk\_level}) do frontendu.  
 \end{enumerate}
-\item \textbf{Frontend (HTML/CSS/JavaScript):} Odpowiada za interakcję z użytkownikiem, obsługę przeciągania plików (drag-and-drop), dynamiczne renderowanie tabeli zdarzeń, filtrowanie za pomocą zakładek oraz wizualizację postępu analizy.
+\item \textbf{Frontend (HTML/CSS/JavaScript):} Odpowiada za interakcję z użytkownikiem, obsługę przeciągania plików (drag-and-drop), dynamiczne renderowanie tabeli zdarzeń, filtrowanie za pomocą zakładek i wyszukiwarki, obsługę okien modalnych (historia, szczegóły analizy, ustawienia) oraz wizualizację postępu analizy.
 \item \textbf{Szczegółowy przepływ danych (Workflow):}
 \begin{enumerate}
 \item Użytkownik przesyła plik \texttt{.exe} poprzez interfejs przeglądarkowy.
-\item Skrypt kliencki pakuje plik do obiektu \texttt{FormData} i przesyła go do endpointu \texttt{/api/analyze}.
+\item Skrypt kliencki pakuje plik do obiektu \texttt{FormData} (wraz z parametrami \texttt{custom\_apis}, \texttt{timeout}, \texttt{autodelete} oraz \texttt{run\_dynamic}) i przesyła go do endpointu \texttt{/api/analyze}.
 \item Serwer zapisuje plik tymczasowo w folderze \texttt{uploads/} pod losową nazwą UUID, eliminując ryzyko błędów ścieżek wynikających ze znaków specjalnych.
-\item Moduł oblicza hashe MD5 i SHA-256 oraz parsuje nagłówek PE, wyznaczając entropię sekcji oraz analizując tablicę importów DLL.
-\item Algorytm oceny ryzyka wyznacza punktację (\textit{risk\_score}) i przypisuje poziom zagrożenia.
-\item Uruchamiany jest cykl analizy dynamicznej w maszynie wirtualnej (\texttt{MiniSandbox-Windows}): przywracany jest snapshot \texttt{CzystyStan\_Sysmon}, próbka jest kopiowana do \texttt{C:\textbackslash Temp\textbackslash} i uruchamiana na czas \texttt{timeout}, a logi Sysmon są eksportowane i pobierane jako \texttt{latest.json}.
-\item W zależności od ustawienia \texttt{autodelete} plik tymczasowy jest usuwany z katalogu \texttt{uploads/}, wynik zapisywany jest w \texttt{history.json}, a odpowiedź JSON zwracana jest do frontendu w celu wyświetlenia tabeli zdarzeń oraz karty ryzyka.
+\item Funkcja \texttt{run\_static\_analysis()} z modułu \texttt{analyzer\_core.py} oblicza hashe MD5 i SHA-256, wyodrębnia wskaźniki IOC oraz parsuje nagłówek PE, wyznaczając entropię sekcji, analizując tablicę importów DLL i wyliczając wstępną punktację ryzyka (\textit{risk\_score}).
+\item Jeżeli opcja analizy dynamicznej jest włączona (\texttt{run\_dynamic = true}), serwer przejmuje blokadę \texttt{VM\_LOCK} i uruchamia cykl analizy w maszynie wirtualnej (\texttt{MiniSandbox-Windows}): przywracany jest snapshot \texttt{CzystyStan\_Sysmon}, próbka jest kopiowana do \texttt{C:\textbackslash Temp\textbackslash} i uruchamiana na czas \texttt{timeout}, a logi Sysmon są eksportowane i pobierane jako \texttt{latest.json}, a następnie filtrowane funkcją \texttt{parse\_sysmon\_json()}.
+\item Końcowa funkcja \texttt{calculate\_risk\_level()} przypisuje poziom zagrożenia (\textit{Niskie}, \textit{Średnie} lub \textit{Wysokie}).
+\item W zależności od ustawienia \texttt{autodelete} plik tymczasowy jest usuwany z katalogu \texttt{uploads/}, kompletny wynik (wraz z obiektem \texttt{static\_analysis}) zapisywany jest w \texttt{history.json}, a odpowiedź JSON zwracana jest do frontendu w celu wyświetlenia tabeli zdarzeń oraz karty ryzyka.
 \end{enumerate}
 \end{itemize}
 
-Ogólną architekturę aplikacji oraz zależności pomiędzy jej
-głównymi komponentami przedstawiono na rysunku
-\ref{fig:architektura-systemu}.
-Schemat obrazuje współpracę interfejsu użytkownika,
-backendu, modułu analizy statycznej oraz środowiska
-wirtualnego wykorzystywanego do analizy dynamicznej.
-Wyniki analizy są następnie wykorzystywane przez silnik
-oceny ryzyka i mechanizm generowania raportów PDF.
+Ogólną architekturę aplikacji oraz zależności pomiędzy jej głównymi komponentami przedstawiono na rysunku \ref{fig:architektura-systemu}. Schemat obrazuje współpracę interfejsu użytkownika, backendu, modułu analizy statycznej oraz środowiska wirtualnego wykorzystywanego do analizy dynamicznej. Wyniki analizy są następnie wykorzystywane przez silnik oceny ryzyka i mechanizm generowania raportów PDF.
 
-Przebieg procesu analizy pojedynczego pliku wykonywalnego
-przedstawiono na rysunku \ref{fig:przebieg-analizy}.
-Proces obejmuje walidację przesłanego pliku, analizę
-statyczną, uruchomienie próbki w izolowanym środowisku
-wirtualnym oraz przetwarzanie zdarzeń zarejestrowanych
-przez Sysmon. Po zakończeniu analizy wynik jest zapisywany
-w historii i przekazywany do interfejsu użytkownika.
+Przebieg procesu analizy pojedynczego pliku wykonywalnego przedstawiono na rysunku \ref{fig:przebieg-analizy}. Proces obejmuje walidację przesłanego pliku, analizę statyczną, uruchomienie próbki w izolowanym środowisku wirtualnym oraz przetwarzanie zdarzeń zarejestrowanych przez Sysmon. Po zakończeniu analizy wynik jest zapisywany w historii i przekazywany do interfejsu użytkownika.
 
 \begin{figure}[H]
     \centering
@@ -236,16 +221,16 @@ w historii i przekazywany do interfejsu użytkownika.
         HTML, CSS, JavaScript};
 
 \node[block, below=of frontend] (backend) {
-        \textbf{BACKEND}\\
-        FastAPI - obsługa żądań HTTP i koordynacja analizy};
+        \textbf{BACKEND (\texttt{app.py})}\\
+        FastAPI - walidacja, synchronizacja VM\_LOCK i koordynacja};
 
 \node[block, below=of backend] (static) {
-        \textbf{ANALIZA STATYCZNA}\\
+        \textbf{ANALIZA STATYCZNA (\texttt{analyzer\_core.py})}\\
         MD5, SHA-256, struktura PE, entropia sekcji, importy API, IOC};
 
 \node[block, below=of static] (vm) {
-        \textbf{MASZYNA WIRTUALNA}\\
-        Oracle VM VirtualBox - MiniSandbox-Windows};
+        \textbf{MASZYNA WIRTUALNA (\texttt{virtualbox.py})}\\
+        Oracle VM VirtualBox - MiniSandbox-Windows (opcjonalnie)};
 
 \node[block, below=of vm] (dynamic) {
         \textbf{ANALIZA DYNAMICZNA}\\
@@ -257,10 +242,10 @@ w historii i przekazywany do interfejsu użytkownika.
 
 \node[block, below=of risk] (frontend_result) {
     \textbf{PREZENTACJA WYNIKÓW}\\
-    Odpowiedź JSON, tabela zdarzeń i karta oceny ryzyka};
+    Odpowiedź JSON, tabela zdarzeń, karta oceny ryzyka i podgląd};
 
 \node[block, below=of frontend_result] (report) {
-    \textbf{RAPORT PDF -- NA ŻĄDANIE}\\
+    \textbf{RAPORT PDF -- NA ŻĄDANIE (\texttt{report\_service.py})}\\
     Endpoint /api/report/\{id\}, HTML, Playwright i Chromium};
 
 \draw[arrow] (frontend) -- (backend);
@@ -281,12 +266,14 @@ w historii i przekazywany do interfejsu użytkownika.
 \subsection{Struktura katalogów i głównych modułów projektu}
 Kod źródłowy oraz pliki konfiguracyjne aplikacji zostały uporządkowane w logiczną strukturę modułową:
 \begin{itemize}
-\item \texttt{backend/app.py} -- główny serwis FastAPI obsługujący walidację plików, analizę statyczną PE i IOC, orkiestrację analizy dynamicznej, silnik oceny ryzyka, historię analiz oraz eksport raportów PDF.
-\item \texttt{backend/sandbox/config.py} -- parametry konfiguracyjne środowiska wirtualnego (ścieżka do \texttt{VBoxManage.exe}, nazwa maszyny \texttt{MiniSandbox-Windows} oraz limity czasowe).
-\item \texttt{backend/sandbox/virtualbox.py} -- warstwa komunikacji z maszyną wirtualną (przywracanie snapshotów, obsługa stanów VM, oczekiwanie na \textit{Guest Additions}, kopiowanie próbek, uruchamianie pliku oraz pobieranie wyeksportowanych logów Sysmon).
-\item \texttt{backend/report\_template.html} -- szablon raportu HTML/CSS wykorzystywany do generowania dokumentów PDF.
-\item \texttt{backend/history.json} -- plik przechowujący historię przeprowadzonych analiz.
-\item \texttt{frontend/index.html}, \texttt{frontend/app.js}, \texttt{frontend/style.css} -- interfejs użytkownika, obsługa zdarzeń i filtrów, okna modalne historii i ustawień oraz oprawa wizualna.
+\item \texttt{backend/app.py} -- główny serwis FastAPI udostępniający interfejs REST API wraz z dokumentacją Swagger UI (\texttt{/docs}), odpowiadający za walidację plików, synchronizację dostępu do VM (\texttt{VM\_LOCK}), orkiestrację analizy oraz obsługę historii i raportów.
+\item \texttt{backend/analyzer\_core.py} -- rdzeń analityczny realizujący analizę statyczną nagłówków PE (\texttt{run\_static\_analysis}), obliczanie entropii Shannona (\texttt{calculate\_section\_entropy}), ekstrakcję wskaźników IOC (\texttt{extract\_iocs\_from\_binary}), parsowanie i korelację drzewa procesów z logów Sysmon (\texttt{parse\_sysmon\_json}) oraz klasyfikację poziomu ryzyka (\texttt{calculate\_risk\_level}).
+\item \texttt{backend/report\_service.py} -- serwis generowania raportów PDF w formacie A4 (\texttt{build\_report\_pdf}, \texttt{render\_pdf\_sync}) na podstawie szablonu HTML przy użyciu przeglądarki Chromium (\texttt{Playwright}).
+\item \texttt{backend/sandbox/config.py} -- parametry konfiguracyjne środowiska wirtualnego (ścieżka do \texttt{VBoxManage.exe}, nazwa maszyny \texttt{MiniSandbox-Windows}, nazwa snapshotu \texttt{CzystyStan\_Sysmon}, poświadczenia gościa oraz limity czasowe odczytywane ze zmiennych środowiskowych lub wartości domyślnych).
+\item \texttt{backend/sandbox/virtualbox.py} -- warstwa komunikacji z maszyną wirtualną (przywracanie snapshotów, obsługa stanów VM, oczekiwanie na \textit{Guest Additions}, tworzenie katalogu docelowego i kopiowanie próbek, uruchamianie pliku oraz pobieranie wyeksportowanych logów Sysmon).
+\item \texttt{backend/report\_template.html} -- szablon raportu HTML/CSS wykorzystywany do generowania dokumentów PDF (zawierający podsumowanie zagrożenia oraz trzy tabele: analizę statyczną, zdarzenia Sysmon i pozostałe zdarzenia).
+\item \texttt{backend/history.json} -- plik przechowujący historię przeprowadzonych analiz (maksymalnie 50 najnowszych wpisów).
+\item \texttt{frontend/index.html}, \texttt{frontend/app.js}, \texttt{frontend/style.css} -- interfejs użytkownika, obsługa zdarzeń, filtrów i wyszukiwarek, okna modalne historii, szczegółów analizy i ustawień oraz oprawa wizualna.
 \end{itemize}
 
 \begin{figure}[H]
@@ -364,8 +351,8 @@ Kod źródłowy oraz pliki konfiguracyjne aplikacji zostały uporządkowane w lo
 \draw[arrow] (execution) -- (sysmon);
 \draw[arrow] (sysmon) -- (analysis);
 \draw[arrow] (analysis) -- (cleanup);
-    \draw[arrow] (cleanup) -- (history);
-    \draw[arrow] (history) -- (end);
+\draw[arrow] (cleanup) -- (history);
+\draw[arrow] (history) -- (end);
 
 \end{tikzpicture}
 
@@ -375,12 +362,12 @@ Kod źródłowy oraz pliki konfiguracyjne aplikacji zostały uporządkowane w lo
 
 \vspace{1ex}
 \subsection{Szczegóły integracji z maszyną wirtualną i eksportu Sysmon}
-Komunikacja z maszyną wirtualną \texttt{MiniSandbox-Windows} (zdefiniowaną w \texttt{backend/sandbox/config.py}) realizowana jest przez \texttt{VBoxManage.exe} dla użytkownika gościa \texttt{SandboxUser} w następującej kolejności:
+Komunikacja z maszyną wirtualną \texttt{MiniSandbox-Windows} (zdefiniowaną w \texttt{backend/sandbox/config.py}) realizowana jest przez \texttt{VBoxManage.exe} dla użytkownika gościa \texttt{SandboxUser} w następującej kolejności (gdy parametr \texttt{run\_dynamic} jest ustawiony na \texttt{true}):
 \begin{enumerate}
-\item Jeśli maszyna nie jest w stanie \texttt{poweroff}, wykonywane jest twarde wyłączenie (\texttt{poweroff\_vm()}), a następnie przywracany jest snapshot \texttt{CzystyStan\_Sysmon} i uruchamiana VM (\texttt{start\_vm()}).
-\item Funkcja \texttt{copy\_file\_to\_guest()} oczekuje na gotowość usług \textit{Guest Additions} (\texttt{wait\_for\_guest\_additions()}) i kopiuje próbkę do katalogu \texttt{C:\textbackslash Temp\textbackslash<uuid>.exe}.
+\item Jeśli maszyna nie jest w stanie \texttt{poweroff}, wykonywane jest twarde wyłączenie (\texttt{poweroff\_vm()}), a następnie przywracany jest snapshot \texttt{CzystyStan\_Sysmon}, uruchamiana VM (\texttt{start\_vm()}) i oczekiwana gotowość usług \textit{Guest Additions} (\texttt{wait\_for\_guest\_additions()}).
+\item Funkcja \texttt{copy\_file\_to\_guest()} upewnia się, że w systemie gościa istnieje katalog docelowy (\texttt{if not exist "C:\textbackslash Temp" mkdir "C:\textbackslash Temp"}), a następnie kopiuje próbkę poleceniem \texttt{guestcontrol copyto} do ścieżki \texttt{C:\textbackslash Temp\textbackslash<uuid>.exe}.
 \item Próbka uruchamiana jest poleceniem \texttt{guestcontrol ... start} (\texttt{run\_sample\_in\_guest()}), po czym backend wstrzymuje wykonanie na czas \texttt{max(1, min(timeout, 60))} sekund.
-\item Funkcja \texttt{export\_and\_fetch\_sysmon\_json()} uruchamia wewnątrz gościa skrypt \texttt{C:\textbackslash SandboxTools\textbackslash\allowbreak Export-Sysmon.ps1 -OutFile C:\textbackslash SandboxTools\textbackslash\allowbreak sysmon\_events.json}, pobiera plik na hosta do tymczasowego katalogu \texttt{uploads/sysmon\_<uuid>/\allowbreak latest.json} i filtruje zdarzenia po powiązaniach \texttt{ProcessGuid} / \texttt{ParentProcessGuid}.
+\item Funkcja \texttt{export\_and\_fetch\_sysmon\_json()} uruchamia wewnątrz gościa skrypt \texttt{C:\textbackslash SandboxTools\textbackslash\allowbreak Export-Sysmon.ps1 -OutFile C:\textbackslash SandboxTools\textbackslash\allowbreak sysmon\_events.json}, pobiera plik na hosta do tymczasowego katalogu \texttt{uploads/sysmon\_<uuid>/\allowbreak latest.json}, po czym funkcja \texttt{parse\_sysmon\_json()} filtruje zdarzenia po nazwie próbki (\texttt{<uuid>.exe}) oraz rekurencyjnie po powiązaniach \texttt{ProcessGuid}, \texttt{ParentProcessGuid} i \texttt{SourceProcessGuid}.
 \end{enumerate}
 
 \vspace{2ex}
@@ -388,20 +375,19 @@ Komunikacja z maszyną wirtualną \texttt{MiniSandbox-Windows} (zdefiniowaną w 
 \label{sec:api_i_ryzyko}
 
 \subsection{Endpointy komunikacyjne Backendu}
-Aplikacja udostępnia interfejs programistyczny (dokumentowany automatycznie przez Swagger UI pod adresem \texttt{/docs}) składający się z następujących punktów końcowych:
-
-Zestawienie dostępnych metod, ścieżek oraz funkcji poszczególnych punktów końcowych przedstawiono w tabeli \ref{tab:endpointy}.
+Aplikacja udostępnia interfejs programistyczny (dokumentowany automatycznie przez Swagger UI pod adresem \texttt{/docs}) składający się z punktów końcowych zestawionych w tabeli \ref{tab:endpointy}.
 
 \begin{table}[htbp]
 \centering
-\begin{tabularx}{\textwidth}{m{1.7cm} m{3.4cm} X}
+\begin{tabularx}{\textwidth}{m{1.7cm} m{3.9cm} X}
 \toprule
 \textbf{Metoda} & \textbf{Ścieżka} & \textbf{Opis działania} \\
 \midrule
-\texttt{POST} & \texttt{/api/analyze} & Przyjmuje plik \texttt{.exe} oraz parametry konfiguracyjne (\texttt{custom\_apis}, \texttt{timeout}, \texttt{autodelete}), wykonuje analizę hybrydową i zwraca wynik w formacie JSON. \\
-\texttt{GET} & \texttt{/api/history} & Zwraca skróconą listę zapisanych analiz z pliku \texttt{history.json} (ID, nazwa pliku, znacznik czasu, rozmiar, poziom ryzyka). \\
+\texttt{POST} & \texttt{/api/analyze} & Przyjmuje plik \texttt{.exe} oraz parametry konfiguracyjne (\texttt{custom\_apis}, \texttt{timeout}, \texttt{autodelete}, \texttt{run\_dynamic}), wykonuje analizę statyczną i opcjonalnie dynamiczną, a następnie zwraca wynik w formacie JSON (w tym \texttt{status}, \texttt{risk\_level}, \texttt{risk\_score}, \texttt{dynamic\_analysis\_status} i listę \texttt{events}). \\
+\texttt{GET} & \texttt{/api/history} & Zwraca skróconą listę zapisanych analiz z pliku \texttt{history.json} (ID, nazwa pliku, znacznik czasu, rozmiar, poziom ryzyka, wynik punktowy oraz status analizy dynamicznej). \\
+\texttt{GET} & \texttt{/api/history/\{analysis\_id\}} & Zwraca pełne szczegóły wybranej analizy (wraz z podsumowaniem statycznym \texttt{static\_analysis}, sumami MD5/SHA-256, wykrytymi IOC i pełną listą zdarzeń) dla wskazanego ID. \\
 \texttt{DELETE} & \texttt{/api/history} & Czyści zapisaną historię analiz w pamięci serwera oraz w pliku \texttt{history.json}. \\
-\texttt{GET} & \texttt{/api/report/\{id\}} & Renderuje szablon \texttt{report\_template.html} dla wskazanego ID analizy i zwraca gotowy do pobrania plik PDF. \\
+\texttt{GET} & \texttt{/api/report/\{analysis\_id\}} & Renderuje szablon \texttt{report\_template.html} przez \texttt{report\_service.py} dla wskazanego ID analizy i zwraca gotowy do pobrania plik PDF (\texttt{raport\_<nazwa>\_<id>.pdf}). \\
 \bottomrule
 \end{tabularx}
 \caption{Zestawienie endpointów REST API aplikacji}
@@ -409,9 +395,7 @@ Zestawienie dostępnych metod, ścieżek oraz funkcji poszczególnych punktów k
 \end{table}
 
 \subsection{Kryteria punktacji silnika oceny ryzyka}
-Końcowa klasyfikacja zagrożenia opiera się na sumie punktów (\texttt{risk\_score}) przyznawanych za wykryte anomalie statyczne oraz behawioralne:
-
-Wynik oceny ryzyka jest obliczany jako suma punktów przyznawanych za wykryte wskaźniki statyczne oraz zdarzenia obserwowane podczas analizy dynamicznej. Każda reguła zwiększa wynik o określoną liczbę punktów, natomiast wykrycie katalogu certyfikatu Authenticode powoduje odjęcie 3 punktów, przy czym wynik nie może być mniejszy od zera. Końcowy wynik wyznaczany jest zgodnie z zależnością:
+Końcowa klasyfikacja zagrożenia opiera się na sumie punktów (\texttt{risk\_score}) przyznawanych za wykryte anomalie statyczne oraz behawioralne w module \texttt{backend/analyzer\_core.py}. Każda reguła zwiększa wynik o określoną liczbę punktów, natomiast wykrycie katalogu certyfikatu Authenticode powoduje odjęcie 3 punktów, przy czym wynik nie może być mniejszy od zera. Końcowy wynik wyznaczany jest zgodnie z zależnością:
 
 \begin{equation}
     R = \max\left(0,\; \sum_{i=1}^{n} P_i - 3A\right)
@@ -435,11 +419,11 @@ Wartości punktowe przypisane do poszczególnych wskaźników statycznych i zdar
 \textbf{Etap} & \textbf{Wykryty wskaźnik / Zdarzenie Sysmon} & \textbf{Waga (pkt)} \\
 \midrule
 Statyczny & Wykrycie odfiltrowanych adresów URL / adresów IP w pliku & $+2$ / $+1$ \\
-Statyczny & Podejrzane ciągi znaków (IOC / zachowania, np. \texttt{vssadmin}, Anti-VM, Anti-Debug) & $+1$ lub $+2$ (maks. $+2$) \\
+Statyczny & Podejrzane ciągi znaków (IOC / zachowania, np. \texttt{vssadmin}, Anti-VM, Anti-Debug -- \texttt{min(2, liczba)}) & $+1$ lub $+2$ (maks. $+2$) \\
 Statyczny & Anomalia daty kompilacji PE (\textit{Timestomping} -- przed 1990 r. lub $>24\text{h}$ w przyszłość) & $+2$ \\
 Statyczny & Sekcja z \texttt{SizeOfRawData == 0} i \texttt{Misc\_VirtualSize > 0} & $+2$ za sekcję \\
 Statyczny & Wysoka entropia sekcji PE ($H(X) > 7.2$) & $+2$ za sekcję \\
-Statyczny & Import podejrzanych funkcji Windows API (\texttt{min(2, liczba // 2)}) & $+1$ lub $+2$ (maks. $+2$) \\
+Statyczny & Import podejrzanych funkcji Windows API (\texttt{min(2, liczba // 2)}) & $0$, $+1$ lub $+2$ (maks. $+2$) \\
 Statyczny & Obecność wpisu katalogu bezpieczeństwa PE (Authenticode) & $-3$ \\
 Dynamiczny & Uruchomienie narzędzi LOLBins (\texttt{powershell.exe}, \texttt{cmd.exe}, \texttt{mshta.exe}, \texttt{rundll32.exe}, \texttt{regsvr32.exe}) -- Event ID 1 & $+2$ \\
 Dynamiczny & Wstrzyknięcie wątku zdalnego -- Sysmon Event ID 8 (\texttt{CreateRemoteThread}) & $+4$ \\
@@ -449,36 +433,36 @@ Dynamiczny & Modyfikacja kluczowych gałęzi rejestru (\texttt{\textbackslash ru
 Dynamiczny & Wykonanie zapytania DNS przez powiązany proces -- Sysmon Event ID 22 & $+1$ \\
 \bottomrule
 \end{tabularx}
-\caption{Faktyczne wagi punktowe heurystyk w silniku oceny ryzyka (\texttt{app.py})}
+\caption{Faktyczne wagi punktowe heurystyk w silniku oceny ryzyka (\texttt{analyzer\_core.py})}
 \label{tab:punktacja}
 \end{table}
 
 
 \subsection{Przetwarzane identyfikatory zdarzeń Sysmon}
-Podczas analizy dynamicznej moduł backendu filtruje zdarzenia powiązane z analizowanym plikiem oraz jego drzewem procesów (\texttt{ProcessGuid} / \texttt{ParentProcessGuid}) i mapuje je na kategorie zdarzeń:
+Podczas analizy dynamicznej funkcja \texttt{parse\_sysmon\_json()} w module \texttt{backend/analyzer\_core.py} filtruje zdarzenia powiązane z analizowanym plikiem oraz jego drzewem procesów (\texttt{ProcessGuid} / \texttt{ParentProcessGuid} / \texttt{SourceProcessGuid}) i mapuje je na kategorie zdarzeń:
 \begin{itemize}
-\item \textbf{Event ID 1} -- uruchomienie procesu wraz z wierszem poleceń (dodatkowe punkty za wywołania narzędzi LOLBins).
+\item \textbf{Event ID 1} -- uruchomienie procesu wraz z wierszem poleceń (dodatkowe $+2$~pkt za wywołania narzędzi LOLBins).
 \item \textbf{Event ID 5} -- zakończenie działania procesu.
-\item \textbf{Event ID 8} -- utworzenie wątku w innym procesie (\texttt{CreateRemoteThread}, wykrywanie iniekcji).
-\item \textbf{Event ID 10} -- dostęp do pamięci innego procesu (szczególnie monitorowanie dostępu do \texttt{lsass.exe}).
-\item \textbf{Event ID 11} -- utworzenie pliku na dysku (dodatkowe punkty dla rozszerzeń wykonywalnych i skryptowych).
-\item \textbf{Event ID 12--14} -- zmiany w rejestrze systemowym (modyfikacje kluczy, wartości i nazw w rejestrze, w tym ścieżek autostartu czy usług).
-\item \textbf{Event ID 22} -- zapytanie DNS wykonane przez obserwowany proces.
+\item \textbf{Event ID 8} -- utworzenie wątku w innym procesie (\texttt{CreateRemoteThread}, wykrywanie iniekcji -- $+4$~pkt).
+\item \textbf{Event ID 10} -- dostęp do pamięci innego procesu (rejestrowany i punktowany $+5$~pkt po wykryciu dostępu do \texttt{lsass.exe}).
+\item \textbf{Event ID 11} -- utworzenie pliku na dysku (dodatkowe $+2$~pkt dla rozszerzeń wykonywalnych i skryptowych).
+\item \textbf{Event ID 12--14} -- zmiany w rejestrze systemowym (modyfikacje kluczy, wartości i nazw w rejestrze; dodatkowe $+3$~pkt dla ścieżek autostartu, usług lub ustawień Windows Defender).
+\item \textbf{Event ID 22} -- zapytanie DNS wykonane przez obserwowany proces ($+1$~pkt).
 \item \textbf{Event ID 23, 26} -- usunięcie pliku w systemie gościa.
 \end{itemize}
 
 \subsection{Historia analiz oraz ustawienia użytkownika}
 \label{sec:historia_ustawienia}
-Aplikacja łączy trwałe przechowywanie wyników skanowania po stronie serwera z~lokalną konfiguracją środowiska pracy w~przeglądarce użytkownika. Zakończone analizy są zapisywane w~pliku \texttt{backend/history.json} (z~ograniczeniem do $50$ najnowszych rekordów) i~udostępniane przez endpointy \texttt{GET /api/history} oraz \texttt{DELETE /api/history}, natomiast preferencje interfejsu oraz parametry skanowania są utrwalane w~\texttt{localStorage}.
+Aplikacja łączy trwałe przechowywanie wyników skanowania po stronie serwera z~lokalną konfiguracją środowiska pracy w~przeglądarce użytkownika. Zakończone analizy są zapisywane w~pliku \texttt{backend/history.json} (z~ograniczeniem do $50$ najnowszych rekordów) i~udostępniane przez endpointy \texttt{GET /api/history}, \texttt{GET /api/history/\{analysis\_id\}} oraz \texttt{DELETE /api/history}, natomiast preferencje interfejsu oraz parametry skanowania są utrwalane w~\texttt{localStorage}.
 
 \index{Historia analiz!history.json}
 \index{Ustawienia!localStorage}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \renewcommand{\arraystretch}{1.35}
 \setlength{\tabcolsep}{7pt}
-\begin{tabularx}{\textwidth}{L{3.2cm} L{2.8cm} Y}
+\begin{tabularx}{\textwidth}{L{3.3cm} L{2.8cm} Y}
 \toprule
 \textbf{Parametr / opcja} & \textbf{Miejsce zapisu} & \textbf{Rola w systemie} \\
 \midrule
@@ -490,6 +474,10 @@ Własne funkcje API (\texttt{custom\_apis}) &
 \texttt{localStorage} / żądanie \texttt{/api/analyze} &
 Pozwala wskazać dodatkowe nazwy funkcji API monitorowanych podczas analizy statycznej. \\
 \addlinespace[4pt]
+Analiza dynamiczna w VM (\texttt{run\_dynamic}) &
+\texttt{localStorage} (\texttt{analyzer\_dynamic\_vm}) / \texttt{/api/analyze} &
+Umożliwia włączenie lub pominięcie etapu uruchamiania próbki w maszynie wirtualnej (tryb samej analizy statycznej). \\
+\addlinespace[4pt]
 Automatyczne usuwanie (\texttt{autodelete}) &
 \texttt{localStorage} / żądanie \texttt{/api/analyze} &
 Steruje usuwaniem przesłanego pliku tymczasowego z~katalogu \texttt{uploads/} po analizie. \\
@@ -500,7 +488,7 @@ Uruchamia pobieranie raportu PDF oraz syntezę powiadomień dźwiękowych przez 
 \addlinespace[4pt]
 Rekordy historii (\texttt{history.json}) &
 Plik \texttt{backend/history.json} &
-Przechowuje ID analizy, nazwę pliku, znacznik czasu, rozmiar, wynik punktowy, poziom ryzyka oraz listę zdarzeń (maks. $50$ wpisów). \\
+Przechowuje ID analizy, nazwę pliku, znacznik czasu, rozmiar, wynik punktowy, poziom ryzyka, status analizy dynamicznej (\texttt{dynamic\_analysis\_status}), podsumowanie statyczne (\texttt{static\_analysis}) oraz listę zdarzeń (maks. $50$ wpisów). \\
 \bottomrule
 \end{tabularx}
 \caption{Zestawienie ustawień użytkownika oraz danych zapisywanych w historii analiz}
@@ -516,7 +504,7 @@ Panel konfiguracji po stronie interfejsu użytkownika, pozwalający na dostosowa
     \label{fig:ustawienia-analizatora}
 \end{figure}
 
-Przykładowy widok okna modalnego historii analiz, zawierającego wykaz ostatnich skanowań wraz z oszacowanym poziomem ryzyka oraz możliwością pobrania raportu PDF, przedstawiono na rysunku \ref{fig:historia-analiz}.
+Przykładowy widok okna modalnego historii analiz, zawierającego wykaz ostatnich skanowań wraz z oszacowanym poziomem ryzyka oraz możliwością podglądu szczegółów i pobrania raportu PDF, przedstawiono na rysunku \ref{fig:historia-analiz}.
 
 \begin{figure}[H]
     \centering
@@ -536,19 +524,19 @@ Podczas tworzenia aplikacji napotkano szereg problemów związanych z walidacją
 
 \item \textbf{Przesyłanie plików niebędących programami \texttt{.exe} lub plików pustych}\\
 \textbf{Opis:} Próba wgrania pliku o innym rozszerzeniu (np. \texttt{.dll}, \texttt{.zip}, \texttt{.txt}, \texttt{.py}) lub pliku pustego ($0$~bajtów) mogła prowadzić do błędów dalszego przetwarzania lub nieprzewidzianego zachowania analizatora.\\
-\textbf{Rozwiązanie:} W endpoincie \texttt{/api/analyze} (\texttt{app.py}) dodano weryfikację rozszerzenia \texttt{.exe} oraz niezerowego rozmiaru pliku. Niepoprawne pliki są odrzucane z kodem HTTP~\texttt{400}, a interfejs pozostaje gotowy do wyboru kolejnego pliku.
+\textbf{Rozwiązanie:} W endpoincie \texttt{/api/analyze} (\texttt{app.py}) oraz we frontendzie (\texttt{app.js}) dodano weryfikację rozszerzenia \texttt{.exe} oraz niezerowego rozmiaru pliku. Niepoprawne pliki są odrzucane z kodem HTTP~\texttt{400}, a interfejs pozostaje gotowy do wyboru kolejnego pliku.
 
 \item \textbf{Przeciążenie serwera przez pliki o niestandardowym rozmiarze}\\
 \textbf{Opis:} Wysłanie bardzo dużego pliku mogło wyczerpać pamięć RAM serwera lub spowolnić procesor podczas parsowania struktury PE.\\
-\textbf{Rozwiązanie:} Wprowadzono limit rozmiaru przesyłanego pliku wynoszący maksymalnie $150\text{ MB}$, weryfikowany na początku obsługi żądania w \texttt{app.py}.
+\textbf{Rozwiązanie:} Wprowadzono limit rozmiaru przesyłanego pliku wynoszący maksymalnie $150\text{ MB}$, weryfikowany zarówno w przeglądarce, jak i na początku obsługi żądania w \texttt{app.py}.
 
 \item \textbf{Znikanie przycisku wyboru pliku po błędnej walidacji lub błędzie analizy}\\
 \textbf{Opis:} Po odrzuceniu nieprawidłowego pliku lub wystąpieniu błędu komunikacji z serwerem przycisk wyboru/zmiany pliku potrafił zniknąć, utrudniając ponowne uruchomienie analizy.\\
 \textbf{Rozwiązanie:} W pliku \texttt{app.js} oddzielono logikę przycisku wyboru pliku od aktualnego stanu analizy, tak aby pozostawał on dostępny niezależnie od błędu walidacji czy statusu żądania.
 
 \item \textbf{Surowe powiadomienia systemowe zaburzające estetykę interfejsu}\\
-\textbf{Opis:} Komunikaty o błędach (np. złym rozszerzeniu pliku lub funkcjach w budowie) wyświetlane przez standardowe okienka \texttt{alert()} nie pasowały do ciemnego motywu aplikacji.\\
-\textbf{Rozwiązanie:} Zaimplementowano wyśrodkowany baner powiadomień typu \textit{toast} w CSS z płynnym pojawianiem i zamykaniem (automatycznym lub przyciskiem zamknięcia).
+\textbf{Opis:} Komunikaty o błędach (np. złym rozszerzeniu pliku) wyświetlane przez standardowe okienka \texttt{alert()} nie pasowały do ciemnego motywu aplikacji.\\
+\textbf{Rozwiązanie:} Zaimplementowano wyśrodkowany baner powiadomień typu \textit{toast} w CSS z płynnym pojawianiem i zamykaniem (automatycznym po 5 sekundach lub przyciskiem zamknięcia).
 
 \item \textbf{Błąd składni wywołania PowerShell oraz odwołanie do nieistniejącego dysku podczas eksportu Sysmon}\\
 \textbf{Opis:} Wczesna wersja eksportu logów Sysmon kończyła się błędami powłoki przy przekazywaniu poleceń przez parametr \texttt{-Command} oraz próbą odczytu z dysku \texttt{E:}.\\
@@ -556,7 +544,7 @@ Podczas tworzenia aplikacji napotkano szereg problemów związanych z walidacją
 
 \item \textbf{Brak samodzielnego zamykania maszyny wirtualnej przez sygnał ACPI (\texttt{shutdown\_vm})}\\
 \textbf{Opis:} Maszyna wirtualna nie zamykała się samodzielnie w wyznaczonym czasie po wywołaniu miękkiego zamknięcia ACPI (\texttt{shutdown\_vm()}), co blokowało kolejne przywracanie snapshotu \texttt{CzystyStan\_Sysmon} wymagające stanu \texttt{poweroff}.\\
-\textbf{Rozwiązanie:} Zastosowano twarde wyłączanie maszyny poleceniem \texttt{VBoxManage controlvm ... poweroff} (funkcja \texttt{poweroff\_vm()} w \texttt{virtualbox.py}), używane w \texttt{test\_sandbox.py}, przed przywróceniem migawki oraz w bloku \texttt{finally} w \texttt{app.py}.
+\textbf{Rozwiązanie:} Zastosowano twarde wyłączanie maszyny poleceniem \texttt{VBoxManage controlvm ... poweroff} (funkcja \texttt{poweroff\_vm()} w \texttt{virtualbox.py}), wywoływane przed przywróceniem migawki oraz w bloku \texttt{finally} w \texttt{app.py}.
 
 \item \textbf{Błąd uruchamiania lub przywracania snapshotu przy stanie \texttt{saved} lub \texttt{running}}\\
 \textbf{Opis:} Przerwana sesja lub pozostawienie maszyny w stanie wstrzymanym (\texttt{saved}) powodowało błędy przy próbie ponownego uruchomienia lub odtworzenia snapshotu.\\
@@ -564,27 +552,27 @@ Podczas tworzenia aplikacji napotkano szereg problemów związanych z walidacją
 
 \item \textbf{Synchronizacja usług \textit{Guest Additions} oraz katalogu \texttt{C:\textbackslash Temp} w maszynie wirtualnej}\\
 \textbf{Opis:} Wywołanie \texttt{VBoxManage guestcontrol copyto} zbyt wcześnie po starcie VM lub na snapshocie bez katalogu \texttt{C:\textbackslash Temp} kończyło się błędem kopiowania.\\
-\textbf{Rozwiązanie:} Dodano funkcję \texttt{wait\_for\_guest\_additions()} oczekującą na gotowość \texttt{cmd.exe} w systemie gościa przed kopiowaniem próbki oraz przygotowano snapshot \texttt{CzystyStan\_Sysmon} z właściwą strukturą katalogów.
+\textbf{Rozwiązanie:} Dodano funkcję \texttt{wait\_for\_guest\_additions()} oczekującą na gotowość \texttt{cmd.exe} w systemie gościa przed kopiowaniem próbki oraz weryfikację/utworzenie katalogu \texttt{C:\textbackslash Temp} wewnątrz \texttt{copy\_file\_to\_guest()}.
 
 \item \textbf{Błędy kopiowania pliku do katalogu \texttt{C:\textbackslash Temp} (\texttt{VBOX\_E\_IPRT\_ERROR})}\\
 \textbf{Opis:} Podczas kopiowania próbki przez \texttt{guestcontrol copyto} pojawiały się błędy \texttt{VBOX\_E\_IPRT\_ERROR} wynikające z podania samego katalogu \texttt{C:\textbackslash Temp} lub braku docelowej ścieżki pliku w systemie gościa.\\
-\textbf{Rozwiązanie:} W funkcji \texttt{copy\_file\_to\_guest()} ujednolicono budowanie pełnej ścieżki pliku docelowego (\texttt{C:\textbackslash Temp\textbackslash<uuid>.exe}) po uprzednim sprawdzeniu gotowości \textit{Guest Additions}.
+\textbf{Rozwiązanie:} W funkcji \texttt{copy\_file\_to\_guest()} ujednolicono budowanie pełnej ścieżki pliku docelowego (\texttt{C:\textbackslash Temp\textbackslash<uuid>.exe}) po uprzednim utworzeniu katalogu docelowego.
 
 \item \textbf{Fałszywe alarmy (\textit{False Positives}) dla legalnych, podpisanych plików binarnych}\\
 \textbf{Opis:} Podpisane narzędzia systemowe (np. z pakietu Sysinternals) otrzymywały zawyżoną ocenę \textit{Wysokie} ($9\text{--}10$~pkt), ponieważ wyrażenia regularne wychwytywały adresy serwerów CRL/OCSP, schematy XML certyfikatów oraz identyfikatory OID (np. \texttt{1.3.6.1}, \texttt{2.16.840.1}, \texttt{4.1.311.10}) jako adresy IPv4.\\
-\textbf{Rozwiązanie:} W funkcji \texttt{extract\_iocs\_from\_binary()} dodano filtr domen zaufanych/infrastrukturalnych (\texttt{benign\_url\_domains}), zaostrzono walidację adresów IPv4 (z pominięciem zakresów technicznych i OID) oraz wprowadzono odjęcie $3$~punktów za obecność wpisu \textit{Authenticode} (z ograniczeniem wyniku do $\ge 0$).
+\textbf{Rozwiązanie:} W funkcji \texttt{extract\_iocs\_from\_binary()} (\texttt{analyzer\_core.py}) dodano filtr domen zaufanych/infrastrukturalnych (\texttt{benign\_url\_domains}), zaostrzono walidację adresów IPv4 (z pominięciem zakresów technicznych i OID) oraz wprowadzono odjęcie $3$~punktów za obecność wpisu \textit{Authenticode} (z ograniczeniem wyniku do $\ge 0$).
 
 \item \textbf{Pliki o niestandardowej lub niepełnej strukturze nagłówka PE}\\
 \textbf{Opis:} Pliki o nietypowym lub uszkodzonym nagłówku PE mogły wywoływać wyjątki biblioteki \texttt{pefile} i przerywać cały przebieg analizy.\\
-\textbf{Rozwiązanie:} Parsowanie nagłówka PE, sekcji oraz importów ujęto w blok \texttt{try ... except}, rejestrując komunikat ostrzegawczy kategorii \texttt{Zasoby} i pozwalając na wykonanie pozostałych etapów analizy.
+\textbf{Rozwiązanie:} Parsowanie nagłówka PE, sekcji oraz importów w \texttt{analyzer\_core.py} ujęto w blok \texttt{try ... except}, rejestrując komunikat ostrzegawczy kategorii \texttt{Zasoby} i pozwalając na wykonanie pozostałych etapów analizy.
 
 \item \textbf{Awarie lub ostrzeżenia środowiska wirtualnego przerywające analizę}\\
 \textbf{Opis:} Błędy \texttt{VBoxManage}, problemy z \textit{Guest Additions} czy brak pliku logów Sysmon mogły przerywać endpoint \texttt{/api/analyze} i pozostawiać włączoną maszynę wirtualną lub pliki tymczasowe.\\
-\textbf{Rozwiązanie:} Etap dynamiczny zamknięto w bloku \texttt{try ... except ... finally}, zapisując ostrzeżenia VM jako zdarzenia kategorii \texttt{Zasoby}, kończąc sesję podsumowaniem czasu i punktów ryzyka oraz porządkując zasoby w \texttt{finally}.
+\textbf{Rozwiązanie:} Etap dynamiczny w \texttt{app.py} zamknięto w bloku \texttt{try ... except ... finally} chronionym blokadą \texttt{VM\_LOCK}, zapisując ostrzeżenia VM jako zdarzenia kategorii \texttt{Zasoby}, oznaczając odpowiedź statusem \texttt{partial} (z zachowaniem analizy statycznej) oraz porządkując zasoby w \texttt{finally}.
 
 \item \textbf{Brak bezpośredniego eksportu raportów do PDF na wczesnym etapie prac}\\
 \textbf{Opis:} Raport opierał się początkowo na szablonie HTML z przyciskami \texttt{window.print()} (\texttt{report\_template.html}), co wymagało ręcznego zapisywania pliku z okna przeglądarki i utrudniało pobieranie.\\
-\textbf{Rozwiązanie:} Dodano serwerowe renderowanie szablonu \texttt{report\_template.html} do pliku PDF w formacie A4 przez \texttt{Playwright} w endpoincie \texttt{GET /api/report/\{analysis\_id\}} (\texttt{raport\_<nazwa>\_<id>.pdf}).
+\textbf{Rozwiązanie:} Dodano serwerowe renderowanie szablonu \texttt{report\_template.html} do pliku PDF w formacie A4 przez \texttt{Playwright} w module \texttt{report\_service.py} oraz endpoincie \texttt{GET /api/report/\{analysis\_id\}} (\texttt{raport\_<nazwa>\_<id>.pdf}).
 
 \item \textbf{Synchronizacja ustawień użytkownika oraz limitowanie rozmiaru \texttt{history.json}}\\
 \textbf{Opis:} Przy wielokrotnych analizach plik historii mógł rosnąć bez ograniczenia, a zmiana preferencji w~panelu ustawień wymagała spójnego przekazywania parametrów do żądań analizy i~odświeżania widoku.\\
@@ -592,11 +580,11 @@ Podczas tworzenia aplikacji napotkano szereg problemów związanych z walidacją
 
 \item \textbf{Konflikt pętli zdarzeń \texttt{asyncio} podczas generowania PDF w systemie Windows}\\
 \textbf{Opis:} Wywołanie \texttt{async\_playwright} bezpośrednio wewnątrz endpointów FastAPI na Windows kończyło się błędem serwera (\textit{Internal Server Error} / \texttt{NotImplementedError}) z powodu ograniczeń pętli zdarzeń dla podprocesów przeglądarki.\\
-\textbf{Rozwiązanie:} Utworzono synchroniczną funkcję \texttt{render\_pdf\_sync} z \texttt{sync\_playwright} i wywołano ją w puli wątków za pomocą \texttt{starlette.concurrency.run\_in\_threadpool}.
+\textbf{Rozwiązanie:} W module \texttt{report\_service.py} utworzono synchroniczną funkcję \texttt{render\_pdf\_sync} z \texttt{sync\_playwright} i wywołano ją z poziomu \texttt{app.py} w puli wątków za pomocą \texttt{starlette.concurrency.run\_in\_threadpool}.
 
 \item \textbf{Niespójna struktura logów Sysmon oraz ryzyko błędu odczytu \texttt{history.json}}\\
 \textbf{Opis:} Logi Sysmon mogły zawierać dane pod kluczem \texttt{Data} lub \texttt{EventData} (albo pojedynczy słownik zamiast listy), a plik \texttt{history.json} mógł być nieobecny, pusty lub uszkodzony.\\
-\textbf{Rozwiązanie:} Znormalizowano parsowanie logów Sysmon w \texttt{app.py} oraz zabezpieczono funkcję \texttt{load\_history()} obsługą wyjątków zwracającą pustą listę przy błędzie odczytu lub dekodowania JSON.
+\textbf{Rozwiązanie:} Znormalizowano parsowanie logów Sysmon w funkcji \texttt{parse\_sysmon\_json()} (\texttt{analyzer\_core.py}) oraz zabezpieczono funkcję \texttt{load\_history()} w \texttt{app.py} obsługą wyjątków zwracającą pustą listę przy błędzie odczytu lub dekodowania JSON.
 \end{enumerate}
 
 \vspace{2ex}
@@ -604,16 +592,17 @@ Podczas tworzenia aplikacji napotkano szereg problemów związanych z walidacją
 \label{sec:bezpieczenstwo}
 Opis mechanizmów chroniących aplikację i serwer przed niepożądanym zachowaniem:
 \begin{itemize}
-\item \textbf{Walidacja rozszerzeń i typów:} Restrykcyjne sprawdzenie, czy przesyłany plik posiada rozszerzenie .exe zarówno po stronie klienta, jak i serwera.
+\item \textbf{Walidacja rozszerzeń i typów:} Restrykcyjne sprawdzenie, czy przesyłany plik posiada rozszerzenie \texttt{.exe} zarówno po stronie klienta, jak i serwera.
 \item \textbf{Ochrona przed Path Traversal i kolizjami nazw:} Zastosowanie losowych identyfikatorów UUID do nadawania nazw plikom w folderze roboczym serwera, co uniezależnia system od znaków specjalnych i spacji w oryginalnej nazwie pliku.
 \item \textbf{Kontrola rozmiaru danych:} Wprowadzenie twardego limitu rozmiaru pliku (maksymalnie 150 MB), zapobiegającego wyczerpaniu pamięci RAM serwera.
+\item \textbf{Synchronizacja współbieżnych żądań do piaskownicy:} Wykorzystanie blokady \texttt{VM\_LOCK = asyncio.Lock()}, zapobiegającej równoczesnemu modyfikowaniu stanu jednej maszyny wirtualnej przez wiele żądań HTTP.
 \item \textbf{Izolacja środowiska analitycznego:} Wykorzystanie maszyny wirtualnej Oracle VM VirtualBox z systemem Windows do uruchamiania badanych plików poza głównym systemem operacyjnym komputera hosta \cite{sikorski2012}.
 \index{Maszyna wirtualna}
 \item \textbf{Kontrola komunikacji host--gość:} Wykorzystanie mechanizmu Guest Control do kontrolowanego przesyłania plików pomiędzy komputerem hosta a maszyną wirtualną.
 \item \textbf{Ograniczenie dostępu do zasobów hosta:} Odpowiednia konfiguracja maszyny wirtualnej, obejmująca ograniczenie dostępu do sieci, schowka współdzielonego oraz folderów współdzielonych, w celu zmniejszenia ryzyka niepożądanego oddziaływania badanej próbki na system hosta.
-\item \textbf{Bezpieczne generowanie szablonu raportu:} Zastosowanie funkcji \texttt{html.escape} przy wstawianiu danych z analizy do szablonu HTML przed konwersją do PDF, co ogranicza ryzyko wstrzyknięcia kodu znacznikowego przez nazwy plików lub komunikaty zdarzeń.
+\item \textbf{Bezpieczne generowanie szablonu raportu i renderowanie DOM:} Zastosowanie funkcji \texttt{html.escape} w \texttt{report\_service.py} przy wstawianiu danych z analizy do szablonu HTML przed konwersją do PDF oraz bezpiecznych metod DOM (\texttt{textContent}, \texttt{createElement}) w \texttt{app.js}, co eliminuje ryzyko wstrzyknięcia kodu znacznikowego (XSS) przez nazwy plików lub komunikaty zdarzeń.
 \item \textbf{Porządkowanie zasobów w bloku \texttt{finally}:} Zapewnienie twardego wyłączenia maszyny wirtualnej (\texttt{poweroff\_vm()}) oraz usunięcia tymczasowych katalogów Sysmon na hoście niezależnie od tego, czy analiza zakończyła się powodzeniem, czy zgłosiła błąd.
-\item \textbf{Generowanie raportów PDF po stronie serwera i w przeglądarce:} Endpoint \texttt{/api/report/\{analysis\_id\}} wypełnia szablon \texttt{report\_template.html} ucieczkowanymi danymi (\texttt{html.escape}) i renderuje dokument A4 w \texttt{Playwright} (\texttt{render\_pdf\_sync} uruchamiane w \texttt{run\_in\_threadpool}), zwracając plik \texttt{raport\_<nazwa>\_<id>.pdf}. Szablon HTML zawiera ponadto przyciski wywołujące \texttt{window.print()} (ukrywane podczas wydruku regułą \texttt{@media print}).
+\item \textbf{Generowanie raportów PDF po stronie serwera i w przeglądarce:} Endpoint \texttt{/api/report/\{analysis\_id\}} wywołuje \texttt{build\_report\_pdf()} z modułu \texttt{report\_service.py}, wypełniając szablon \texttt{report\_template.html} ucieczkowanymi danymi i renderując dokument A4 w \texttt{Playwright} (\texttt{render\_pdf\_sync} uruchamiane w \texttt{run\_in\_threadpool}), zwracając plik \texttt{raport\_<nazwa>\_<id>.pdf}. Szablon HTML zawiera ponadto przyciski wywołujące \texttt{window.print()} (ukrywane podczas wydruku regułą \texttt{@media print}).
 \end{itemize}
 
 \vspace{2ex}
@@ -624,10 +613,10 @@ Harmonogram prac nad projektem obejmuje następujące etapy:
 \item \textbf{Projekt interfejsu i warstwy wizualnej:} Przygotowanie struktury HTML oraz stylów CSS dla motywu ciemnego, uwzględniając responsywność i obsługę zdarzeń przeciągania plików (drag-and-drop).
 \item \textbf{Implementacja rdzenia backendu:} Uruchomienie serwera opartego o framework FastAPI w języku Python oraz konfiguracja bezpiecznego katalogu tymczasowego z obsługą identyfikatorów UUID.
 \item \textbf{Moduł analizy statycznej PE:} Integracja biblioteki \texttt{pefile} w celu odczytu nagłówków, sekcji, daty kompilacji oraz tabeli importów.
-\item \textbf{Zaawansowana detekcja statyczna:} Implementacja obliczania entropii Shannona dla sekcji pliku ($H(X) > 7.2$) oraz wykrywania podejrzanych funkcji API (iniekcje pamięci, dynamiczne ładowanie).
+\item \textbf{Zaawansowana detekcja statyczna:} Implementacja obliczania entropii Shannona dla sekcji pliku ($H(X) > 7.2$), ekstrakcji wskaźników IOC oraz wykrywania podejrzanych funkcji API (iniekcje pamięci, dynamiczne ładowanie).
 \item \textbf{Moduł analizy dynamicznej i piaskownicy:} Przygotowanie izolowanego środowiska Windows w Oracle VM VirtualBox oraz implementacja komunikacji pomiędzy hostem a maszyną wirtualną z wykorzystaniem \texttt{VBoxManage} i mechanizmu Guest Control. Etap obejmuje przesyłanie badanych plików do maszyny wirtualnej, ich kontrolowane uruchamianie oraz pobieranie wyników analizy.
-\item \textbf{Silnik oceny ryzyka i powiadomienia UI:} Rozbudowa algorytmu wyznaczającego poziom zagrożenia (\textit{Niskie}, \textit{Średnie}, \textit{Wysokie}) na podstawie wyników analizy statycznej i dynamicznej oraz prezentacja rezultatów w postaci karty ryzyka i powiadomień typu \textit{toast}.
-\item \textbf{Testy, dokumentacja i finalizacja:} Konfiguracja i wykorzystanie narzędzi Sysmon do rejestrowania aktywności systemu Windows, przygotowanie mechanizmu eksportowania i przetwarzania logów, implementacja prezentacji zdarzeń w interfejsie, przeprowadzenie testów integracyjnych oraz przygotowanie dokumentacji technicznej w formacie LaTeX.
+\item \textbf{Silnik oceny ryzyka, historia i raportowanie PDF:} Rozbudowa algorytmu wyznaczającego poziom zagrożenia (\textit{Niskie}, \textit{Średnie}, \textit{Wysokie}) na podstawie wyników analizy statycznej i dynamicznej, wdrożenie historii analiz z podglądem szczegółów, eksportu PDF w \texttt{Playwright} oraz powiadomień typu \textit{toast}.
+\item \textbf{Testy, dokumentacja i finalizacja:} Konfiguracja i wykorzystanie narzędzi Sysmon do rejestrowania aktywności systemu Windows, przygotowanie mechanizmu eksportowania i przetwarzania logów, przeprowadzenie testów jednostkowych, integracyjnych, funkcjonalnych i wydajnościowych oraz przygotowanie dokumentacji technicznej w formacie LaTeX.
 \end{enumerate}
 
 \vspace{2ex}
@@ -643,18 +632,16 @@ Aby uruchomić aplikację wraz z pełnym modułem analizy statycznej, piaskownic
 \vspace{2ex}
 \section{Scenariusze testowe}
 \label{sec:scenariusze}
-Działanie aplikacji weryfikowano w scenariuszach obejmujących trzy poziomy klasyfikacji funkcji \texttt{calculate\_risk\_level(score)} w module \texttt{app.py}, a także testy integracyjne komunikacji z maszyną wirtualną (\texttt{test\_sandbox.py}), walidacji wejścia oraz generowania raportów PDF:
+Działanie aplikacji weryfikowano w scenariuszach obejmujących trzy poziomy klasyfikacji funkcji \texttt{calculate\_risk\_level(score)} w module \texttt{analyzer\_core.py}, tryb samej analizy statycznej, walidację wejścia, obsługę historii oraz generowanie raportów PDF:
 \begin{enumerate}
 \item \textbf{Scenariusz 1 -- Ryzyko niskie ($0\text{--}3$ pkt):} Próbką testową jest program (np. podpisane narzędzie administracyjne o niskiej entropii sekcji i braku groźnych zachowań dynamicznych), dla którego łączny wynik punktowy nie przekracza $3$ punktów (np. po odjęciu punktów za wpis \textit{Authenticode} lub przy braku zdarzeń wysokiego ryzyka w Sysmon). Aplikacja przypisuje etykietę \textit{Niskie}.
 \item \textbf{Scenariusz 2 -- Ryzyko średnie ($4\text{--}6$ pkt):} Próbką testową jest plik generujący umiarkowaną liczbę sygnałów statycznych lub behawioralnych (np. wywołanie narzędzia LOLBin w Event ID 1, modyfikacja rejestru w Event ID 12--14, zapytania DNS w Event ID 22 lub połączenie kilku wskaźników statycznych), dające łącznie od $4$ do $6$ punktów i etykietę \textit{Średnie}.
 \item \textbf{Scenariusz 3 -- Ryzyko wysokie ($\ge 7$ pkt):} Próbką testową jest plik wywołujący wskaźniki krytyczne lub kumulację wielu reguł (np. wstrzyknięcie wątku -- Event ID 8 za $+4$ pkt, dostęp do \texttt{lsass.exe} -- Event ID 10 za $+5$ pkt, bądź kombinacja kilku anomalii statycznych i zdarzeń Sysmon), osiągający co najmniej $7$ punktów i klasyfikowany jako \textit{Wysokie}.
-\item \textbf{Scenariusz 4 -- Walidacja plików wejściowych i odporność na błędy piaskownicy VM:} Weryfikacja odrzucania plików bez rozszerzenia \texttt{.exe}, plików pustych lub przekraczających $150\text{ MB}$ (odpowiedź HTTP \texttt{400} bez blokowania interfejsu), a także zachowania analizatora w przypadku ostrzeżeń środowiska wirtualnego (np. problemy z \textit{Guest Additions} lub brak pliku logów Sysmon) -- zdarzenia o kategorii \texttt{Zasoby} rejestrują komunikat ostrzegawczy, a sesja kończy się podsumowaniem czasu i punktów ryzyka.
-\item \textbf{Scenariusz 5 -- Historia analiz (\texttt{history.json}) oraz eksport raportu PDF:} Sprawdzenie zapisu zakończonej analizy w historii (z ograniczeniem do $50$ najnowszych wpisów), odczytu listy przez \texttt{GET /api/history}, czyszczenia przez \texttt{DELETE /api/history} oraz pobrania wygenerowanego w \texttt{Playwright} dokumentu \texttt{raport\_<nazwa>\_<id>.pdf} z endpointu \texttt{GET /api/report/\{id\}}.
+\item \textbf{Scenariusz 4 -- Walidacja plików wejściowych, tryb statyczny (\texttt{run\_dynamic = false}) i odporność na błędy VM:} Weryfikacja odrzucania plików bez rozszerzenia \texttt{.exe}, plików pustych lub przekraczających $150\text{ MB}$ (odpowiedź HTTP \texttt{400}), działania analizatora przy wyłączonej maszynie wirtualnej (\texttt{dynamic\_analysis\_status = "skipped"}) oraz zachowania przy ostrzeżeniach środowiska wirtualnego (status odpowiedzi \texttt{partial} z wpisem kategorii \texttt{Zasoby} bez utraty analizy statycznej).
+\item \textbf{Scenariusz 5 -- Historia analiz (\texttt{history.json}), podgląd szczegółów oraz eksport raportu PDF:} Sprawdzenie zapisu zakończonej analizy w historii (z ograniczeniem do $50$ najnowszych wpisów), odczytu listy przez \texttt{GET /api/history}, odczytu szczegółów przez \texttt{GET /api/history/\{analysis\_id\}}, czyszczenia przez \texttt{DELETE /api/history} oraz pobrania wygenerowanego w \texttt{Playwright} dokumentu \texttt{raport\_<nazwa>\_<id>.pdf} z endpointu \texttt{GET /api/report/\{analysis\_id\}}.
 \end{enumerate}
 
-Zestawienie scenariuszy testowych, warunków ich przeprowadzenia oraz oczekiwanych rezultatów przedstawiono w tabeli \ref{tab:scenariusze}.
-
-Przykładowe zestawienie uzyskanych wyników w interfejsie użytkownika widoczne jest na rysunku \ref{fig:historia-analiz}.
+Zestawienie scenariuszy testowych, warunków ich przeprowadzenia oraz oczekiwanych rezultatów przedstawiono w tabeli \ref{tab:scenariusze}. Przykładowe zestawienie uzyskanych wyników w interfejsie użytkownika widoczne jest na rysunku \ref{fig:historia-analiz}.
 
 \begin{table}[H]
 \centering
@@ -665,20 +652,20 @@ Przykładowe zestawienie uzyskanych wyników w interfejsie użytkownika widoczne
 \textbf{Scenariusz} & \textbf{Warunki / przykładowa próbka} & \textbf{Oczekiwany rezultat} \\
 \midrule
 \textbf{Niskie}\newline ($0\text{--}3$ pkt) &
-Podpisany plik PE bez groźnych zdarzeń Sysmon (np.~\texttt{procexp.exe}, $3$~pkt). &
+Podpisany plik PE bez groźnych zdarzeń Sysmon (np.~\texttt{procexp.exe}, $3$~pkt; \texttt{autorunsc.exe}, $3$~pkt). &
 Poziom \textit{Niskie}, komplet zdarzeń statycznych oraz podsumowanie czasu i punktów sesji. \\
 \addlinespace[4pt]
 \textbf{Średnie}\newline ($4\text{--}6$ pkt) &
-Wybrane wskaźniki statyczne lub behawioralne (np.~\texttt{Autoruns64.exe}, $4$~pkt; LOLBin, rejestr, DNS). &
+Wybrane wskaźniki statyczne lub behawioralne (np.~LOLBin, rejestr, DNS, podejrzane importy API). &
 Poziom \textit{Średnie}, zdarzenia pogrupowane i sklasyfikowane w odpowiednich kategoriach. \\
 \addlinespace[4pt]
 \textbf{Wysokie}\newline ($\ge 7$ pkt) &
-Iniekcja wątku (Event~ID~8), dostęp do \texttt{lsass.exe} (Event~ID~10) lub kumulacja kilku reguł. &
+Iniekcja wątku (Event~ID~8), dostęp do \texttt{lsass.exe} (Event~ID~10) lub kumulacja kilku reguł (np.~\texttt{Git-2.56.1.2-64-bit.exe}, $8$~pkt). &
 Poziom \textit{Wysokie}, wyraźne alerty behawioralne w tabeli zdarzeń oraz w raporcie PDF. \\
 \addlinespace[4pt]
-\textbf{Walidacja / awaria VM} &
-Plik nie \texttt{.exe} lub $>150\text{ MB}$; błąd \textit{Guest Additions} albo brak pliku logów Sysmon. &
-Kod HTTP \texttt{400} przy błędnym pliku lub ostrzeżenie (\texttt{Zasoby}) bez zawieszenia aplikacji. \\
+\textbf{Walidacja / tryb statyczny / awaria VM} &
+Plik nie \texttt{.exe} lub $>150\text{ MB}$; wyłączone VM (\texttt{run\_dynamic = false}); błąd \textit{Guest Additions} lub brak logów Sysmon. &
+Kod HTTP \texttt{400} przy błędnym pliku; status \texttt{skipped} w trybie statycznym lub \texttt{partial} z ostrzeżeniem (\texttt{Zasoby}) bez zawieszenia aplikacji. \\
 \bottomrule
 \end{tabularx}
 \caption{Podsumowanie scenariuszy weryfikacyjnych aplikacji}
@@ -686,38 +673,52 @@ Kod HTTP \texttt{400} przy błędnym pliku lub ostrzeżenie (\texttt{Zasoby}) be
 \end{table}
 
 \paragraph{Weryfikacja na rzeczywistych plikach binarnych:}
-Poprawność działania silnika hybrydowego oraz kalibrację wag przetestowano m.in. na podpisanych narzędziach administracyjnych z pakietu Microsoft Sysinternals (\texttt{procexp.exe}, \texttt{procexp64.exe}, \texttt{autorunsc.exe}, \texttt{Autoruns.exe}). Po wdrożeniu filtrowania fałszywych wskaźników IOC oraz redukcji punktów za podpis \textit{Authenticode} narzędzia te uzyskiwały wynik $3\text{--}4$ pkt (poziom \textit{Niskie} lub dolna granica \textit{Średnie} ze względu na obecność ciągów odwołujących się do rejestru autostartu i API zarządzania pamięcią procesów).
+Poprawność działania silnika hybrydowego oraz kalibrację wag przetestowano m.in. na podpisanych narzędziach administracyjnych z pakietu Microsoft Sysinternals (\texttt{procexp.exe}, \texttt{autorunsc.exe}) oraz instalatorze \texttt{Git-2.56.1.2-64-bit.exe}. Po wdrożeniu filtrowania fałszywych wskaźników IOC oraz redukcji punktów za podpis \textit{Authenticode} narzędzia Sysinternals uzyskiwały wynik $3$~pkt (poziom \textit{Niskie}), natomiast pełna analiza hybrydowa instalatora Git wykazała $8$~pkt (poziom \textit{Wysokie}) w czasie $58{,}85$~s.
 
 
 \vspace{2ex}
 \section{Testowanie aplikacji}
-% do uzupełnienia
+\label{sec:testowanie}
 
 \subsection{Testowanie jednostkowe}
-% do uzupełnienia
+Testowanie jednostkowe ukierunkowano na weryfikację izolowanych funkcji obliczeniowych i analitycznych wydzielonych w module \texttt{backend/analyzer\_core.py}.
 
 \textbf{Zakres testów:}
-% do uzupełnienia
+\begin{itemize}
+    \item wyznaczanie entropii Shannona przez funkcję \texttt{calculate\_section\_entropy()},
+    \item klasyfikacja poziomu zagrożenia w funkcji \texttt{calculate\_risk\_level()},
+    \item ekstrakcja oraz filtrowanie wskaźników kompromitacji (URL, IPv4, ciągi zachowań) w funkcji \texttt{extract\_iocs\_from\_binary()},
+    \item normalizacja i korelacja drzewa procesów w funkcji \texttt{parse\_sysmon\_json()}.
+\end{itemize}
 
 \textbf{Przypadki testowe:}
-% do uzupełnienia
+\begin{itemize}
+    \item \textbf{J01 -- Entropia bufora pustego i jednorodnego:} Dla pustego ciągu bajtów (\texttt{b""}) oraz ciągu złożonego z powtarzającego się jednego bajtu (\texttt{b"\textbackslash x00" * 1024}) funkcja \texttt{calculate\_section\_entropy()} zwraca wartość $0.0$.
+    \item \textbf{J02 -- Entropia danych o równomiernym rozkładzie bajtów:} Dla bufora zawierającego wszystkie 256 wartości bajtów w równej liczbie funkcja zwraca wartość maksymalną $8.0$ (powyżej progu alarmowego $7.2$).
+    \item \textbf{J03 -- Wartości brzegowe progów ryzyka:} Dla wyników punktowych $0$ oraz $3$ funkcja \texttt{calculate\_risk\_level()} zwraca \texttt{"Niskie"}, dla wartości $4$ i $6$ zwraca \texttt{"Średnie"}, natomiast dla wartości $\ge 7$ zwraca \texttt{"Wysokie"}.
+    \item \textbf{J04 -- Filtrowanie fałszywych adresów IPv4 i domen certyfikatów:} Funkcja \texttt{extract\_iocs\_from\_binary()} odrzuca adresy z zakresów prywatnych i technicznych (np. \texttt{127.0.0.1}, \texttt{192.168.1.1}, \texttt{1.3.6.1}) oraz domeny z listy \texttt{benign\_url\_domains} (np. \texttt{digicert.com}, \texttt{ocsp.}), zachowując zewnętrzne adresy URL i publiczne adresy IPv4.
+\end{itemize}
 
-% Wyniki testów:
-% do uzupełnienia
-
+\textbf{Wyniki testów:} Wszystkie przypadki jednostkowe zakończyły się wynikiem pozytywnym (PASS), potwierdzając poprawność obliczeń matematycznych, walidacji IOC oraz progów klasyfikacji.
 
 \subsection{Testowanie integracyjne}
-% do uzupełnienia
+Testowanie integracyjne miało na celu sprawdzenie współpracy pomiędzy warstwą REST API (\texttt{backend/app.py}), modułem analitycznym (\texttt{analyzer\_core.py}), warstwą automatyzacji VirtualBox (\texttt{backend/sandbox/virtualbox.py}) oraz usługą generowania dokumentów PDF (\texttt{backend/report\_service.py}).
 
 \textbf{Zakres testów:}
-% do uzupełnienia
+\begin{itemize}
+    \item weryfikacja dostępności narzędzia \texttt{VBoxManage} i odczytu stanu maszyny wirtualnej (\texttt{check\_vbox\_available}, \texttt{get\_vm\_state}),
+    \item cykl przywracania snapshotu \texttt{CzystyStan\_Sysmon}, oczekiwania na \textit{Guest Additions}, kopiowania próbki, uruchomienia procesu oraz eksportu i pobrania pliku \texttt{latest.json},
+    \item spójność zapisu wyników w \texttt{history.json} z odczytem szczegółów przez \texttt{GET /api/history/\{analysis\_id\}} oraz generowaniem pliku PDF przez \texttt{GET /api/report/\{analysis\_id\}}.
+\end{itemize}
 
 \textbf{Przypadki testowe:}
-% do uzupełnienia
+\begin{itemize}
+    \item \textbf{I01 -- Cykl życia maszyny wirtualnej:} Weryfikacja poprawnego przejścia VM ze stanu \texttt{poweroff} (lub wymuszonego zamknięcia z innego stanu) do przywrócenia migawki \texttt{CzystyStan\_Sysmon}, uruchomienia systemu gościa, potwierdzenia gotowości \texttt{cmd.exe} przez \texttt{wait\_for\_guest\_additions()} oraz wyłączenia VM w bloku \texttt{finally}.
+    \item \textbf{I02 -- Obsługa ostrzeżenia środowiska VM (analiza częściowa):} Symulacja błędu po stronie piaskownicy (np. wyjątek podczas komunikacji z VM) potwierdziła, że endpoint \texttt{POST /api/analyze} rejestruje zdarzenie ostrzegawcze kategorii \texttt{Zasoby}, zapisuje w historii status \texttt{dynamic\_analysis\_status = "failed"} i zwraca odpowiedź ze statusem \texttt{partial} bez utraty wyników analizy statycznej.
+    \item \textbf{I03 -- Integracja historii i generatora raportów PDF:} Weryfikacja pobrania pełnego obiektu analizy (wraz z sekcją \texttt{static\_analysis}) z endpointu \texttt{GET /api/history/\{analysis\_id\}} oraz wyrenderowania wielosekcyjnego dokumentu PDF przez \texttt{build\_report\_pdf()} w puli wątków \texttt{run\_in\_threadpool}.
+\end{itemize}
 
-% Wyniki testów:
-% do uzupełnienia
-
+\textbf{Wyniki testów:} Komponenty backendu wymieniają dane bez błędów serializacji, a zasoby tymczasowe (katalogi \texttt{uploads/sysmon\_<uuid>} oraz stan VM) są poprawnie zwalniane po zakończeniu każdego żądania.
 
 \subsection{Testowanie funkcjonalne}
 Testowanie funkcjonalne przeprowadzono w celu sprawdzenia, czy aplikacja Dynamic Analyzer realizuje najważniejsze funkcje dostępne z poziomu interfejsu użytkownika. Weryfikacji poddano przede wszystkim walidację przesyłanych plików, przebieg analizy, prezentację wyników, zapisywanie historii oraz generowanie raportów PDF.
@@ -727,60 +728,42 @@ Testowanie funkcjonalne przeprowadzono w celu sprawdzenia, czy aplikacja Dynamic
     \item sprawdzenie poprawności walidacji przesyłanych plików,
     \item weryfikacja uruchamiania analizy pliku EXE,
     \item sprawdzenie prezentacji wyników analizy i poziomu ryzyka,
-    \item weryfikacja zapisywania wyników w historii,
+    \item weryfikacja zapisywania wyników w historii i podglądu szczegółów,
     \item sprawdzenie generowania i pobierania raportów PDF.
 \end{itemize}
 
 \textbf{Przypadki testowe:}
 \paragraph{Test F01 -- Odrzucanie plików o nieobsługiwanym formacie}
 
-\textbf{Cel testu:} Sprawdzenie, czy aplikacja prawidłowo
-odrzuca pliki, które nie są plikami wykonywalnymi EXE.
+\textbf{Cel testu:} Sprawdzenie, czy aplikacja prawidłowo odrzuca pliki, które nie są plikami wykonywalnymi EXE.
 
-\textbf{Warunki początkowe:} Uruchomiona aplikacja
-Dynamic Analyzer oraz przygotowany plik tekstowy
-z rozszerzeniem \texttt{.txt}.
+\textbf{Warunki początkowe:} Uruchomiona aplikacja Dynamic Analyzer oraz przygotowany plik tekstowy z rozszerzeniem \texttt{.txt}.
 
 \textbf{Przebieg testu:}
 \begin{enumerate}
     \item Otwarcie aplikacji w przeglądarce internetowej.
-    \item Próba wybrania i przesłania pliku tekstowego
-    z poziomu interfejsu użytkownika.
+    \item Próba wybrania i przesłania pliku tekstowego z poziomu interfejsu użytkownika.
     \item Obserwacja komunikatu wyświetlonego przez aplikację.
 \end{enumerate}
 
-\textbf{Oczekiwany rezultat:} Aplikacja odrzuca plik
-z nieobsługiwanym rozszerzeniem, wyświetla komunikat
-informujący o niedozwolonym formacie i nie rozpoczyna analizy.
+\textbf{Oczekiwany rezultat:} Aplikacja odrzuca plik z nieobsługiwanym rozszerzeniem, wyświetla komunikat informujący o niedozwolonym formacie i nie rozpoczyna analizy.
 
-\textbf{Otrzymany rezultat:} Aplikacja wyświetliła komunikat
-„Dozwolone są wyłącznie pliki z rozszerzeniem .exe”.
-Analiza nie została rozpoczęta, pasek postępu pozostał
-na poziomie 0\%, a tabela zdarzeń nie zawierała wyników.
+\textbf{Otrzymany rezultat:} Aplikacja wyświetliła komunikat „Dozwolone są wyłącznie pliki z rozszerzeniem .exe”. Analiza nie została rozpoczęta, pasek postępu pozostał na poziomie 0\%, a tabela zdarzeń nie zawierała wyników.
 
-\textbf{Wynik testu:} PASS -- aplikacja prawidłowo
-odrzuciła plik o nieobsługiwanym formacie.
+\textbf{Wynik testu:} PASS -- aplikacja prawidłowo odrzuciła plik o nieobsługiwanym formacie.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.85\textwidth]{test_f01.png}
-    \caption{Wynik testu F01 -- odrzucenie pliku
-    z nieobsługiwanym formatem}
+    \caption{Wynik testu F01 -- odrzucenie pliku z nieobsługiwanym formatem}
     \label{fig:test-f01}
 \end{figure}
 
-
-
 \paragraph{Test F02 -- Przeprowadzenie analizy poprawnego pliku EXE}
 
-\textbf{Cel testu:} Sprawdzenie, czy aplikacja umożliwia
-przesłanie poprawnego pliku wykonywalnego EXE, przeprowadzenie
-jego analizy oraz wyświetlenie uzyskanych wyników.
+\textbf{Cel testu:} Sprawdzenie, czy aplikacja umożliwia przesłanie poprawnego pliku wykonywalnego EXE, przeprowadzenie jego analizy oraz wyświetlenie uzyskanych wyników.
 
-\textbf{Warunki początkowe:} Uruchomiona aplikacja
-Dynamic Analyzer, działająca maszyna wirtualna
-MiniSandbox-Windows oraz przygotowany, znany i bezpieczny
-plik wykonywalny EXE.
+\textbf{Warunki początkowe:} Uruchomiona aplikacja Dynamic Analyzer, działająca maszyna wirtualna MiniSandbox-Windows oraz przygotowany plik wykonywalny EXE.
 
 \textbf{Przebieg testu:}
 \begin{enumerate}
@@ -788,83 +771,42 @@ plik wykonywalny EXE.
     \item Wybranie poprawnego pliku EXE.
     \item Rozpoczęcie analizy za pomocą interfejsu użytkownika.
     \item Oczekiwanie na zakończenie analizy.
-    \item Sprawdzenie, czy aplikacja wyświetliła wyniki,
-    w tym ocenę ryzyka oraz zarejestrowane zdarzenia.
+    \item Sprawdzenie, czy aplikacja wyświetliła wyniki, w tym ocenę ryzyka oraz zarejestrowane zdarzenia.
 \end{enumerate}
 
-\textbf{Oczekiwany rezultat:} Aplikacja przyjmuje poprawny
-plik EXE, rozpoczyna jego analizę, a po jej zakończeniu
-wyświetla podsumowanie, ocenę ryzyka oraz tabelę
-zarejestrowanych zdarzeń.
+\textbf{Oczekiwany rezultat:} Aplikacja przyjmuje poprawny plik EXE, rozpoczyna jego analizę, a po jej zakończeniu wyświetla podsumowanie, ocenę ryzyka oraz tabelę zarejestrowanych zdarzeń.
 
-\textbf{Otrzymany rezultat:} Aplikacja zaakceptowała
-przesłany plik wykonywalny Git-2.56.1.2-64-bit.exe
-i przeprowadziła analizę hybrydową. Proces zakończył
-się pomyślnie, a pasek postępu osiągnął wartość 100\%.
-Interfejs wyświetlił ocenę ryzyka na poziomie Wysokim
-(8 punktów) oraz 14 zarejestrowanych zdarzeń:
-4 w kategorii Pliki, 5 w kategorii Procesy,
-1 w kategorii Sieć i 4 w kategorii Zasoby.
-Całkowity czas analizy wyniósł 58,85 sekundy.
-Wyniki zostały zaprezentowane w tabeli zdarzeń.
+\textbf{Otrzymany rezultat:} Aplikacja zaakceptowała przesłany plik wykonywalny \texttt{Git-2.56.1.2-64-bit.exe} i przeprowadziła analizę hybrydową. Proces zakończył się pomyślnie, a pasek postępu osiągnął wartość 100\%. Interfejs wyświetlił ocenę ryzyka na poziomie Wysokim (8 punktów) oraz 14 zarejestrowanych zdarzeń: 4 w kategorii Pliki, 5 w kategorii Procesy, 1 w kategorii Sieć i 4 w kategorii Zasoby. Całkowity czas analizy wyniósł 58,85 sekundy. Wyniki zostały zaprezentowane w tabeli zdarzeń.
 
-\textbf{Wynik testu:} PASS -- aplikacja prawidłowo
-przyjęła plik EXE, przeprowadziła analizę hybrydową
-i wyświetliła jej podsumowanie oraz zarejestrowane zdarzenia.
+\textbf{Wynik testu:} PASS -- aplikacja prawidłowo przyjęła plik EXE, przeprowadziła analizę hybrydową i wyświetliła jej podsumowanie oraz zarejestrowane zdarzenia.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\textwidth]{test_f02.png}
-    \caption{Wynik testu F02 -- przeprowadzenie analizy
-    poprawnego pliku EXE}
+    \caption{Wynik testu F02 -- przeprowadzenie analizy poprawnego pliku EXE}
     \label{fig:test-f02}
 \end{figure}
 
-
-
 \paragraph{Test F03 -- Zapisywanie i wyświetlanie historii analiz}
 
-\textbf{Cel testu:} Sprawdzenie, czy aplikacja zapisuje
-przeprowadzone analizy w historii oraz umożliwia
-użytkownikowi wyświetlenie informacji o wcześniejszych
-analizach.
+\textbf{Cel testu:} Sprawdzenie, czy aplikacja zapisuje przeprowadzone analizy w historii oraz umożliwia użytkownikowi wyświetlenie informacji o wcześniejszych analizach.
 
-\textbf{Warunki początkowe:} Uruchomiona aplikacja
-Dynamic Analyzer oraz przeprowadzona wcześniej analiza
-pliku wykonywalnego EXE.
+\textbf{Warunki początkowe:} Uruchomiona aplikacja Dynamic Analyzer oraz przeprowadzona wcześniej analiza pliku wykonywalnego EXE.
 
 \textbf{Przebieg testu:}
 \begin{enumerate}
     \item Otwarcie aplikacji Dynamic Analyzer.
     \item Przejście do zakładki „Historia”.
-    \item Sprawdzenie, czy na liście znajduje się
-    wcześniej przeprowadzona analiza pliku
-    \texttt{Git-2.56.1.2-64-bit.exe}.
-    \item Weryfikacja informacji prezentowanych
-    dla zapisanej analizy.
-    \item Sprawdzenie, czy możliwe jest otwarcie
-    szczegółów wcześniejszej analizy, jeśli
-    aplikacja udostępnia taką funkcjonalność.
+    \item Sprawdzenie, czy na liście znajduje się wcześniej przeprowadzona analiza pliku \texttt{Git-2.56.1.2-64-bit.exe}.
+    \item Weryfikacja informacji prezentowanych dla zapisanej analizy.
+    \item Sprawdzenie możliwości otwarcia modala szczegółów wcześniejszej analizy (przycisk „Podgląd”).
 \end{enumerate}
 
-\textbf{Oczekiwany rezultat:} W historii widoczny jest
-wcześniej przeanalizowany plik wraz z informacjami
-o analizie, takimi jak nazwa pliku, data wykonania
-oraz poziom ryzyka. Użytkownik może odnaleźć
-wcześniejszą analizę.
+\textbf{Oczekiwany rezultat:} W historii widoczny jest wcześniej przeanalizowany plik wraz z informacjami o analizie, takimi jak nazwa pliku, data wykonania oraz poziom ryzyka. Użytkownik może odnaleźć wcześniejszą analizę i otworzyć jej szczegóły.
 
-\textbf{Otrzymany rezultat:} W zakładce „Historia”
-widoczny był wpis dotyczący wcześniej przeprowadzonej
-analizy pliku \texttt{Git-2.56.1.2-64-bit.exe}.
-Zapis zawierał datę i godzinę analizy
-(2026-12-19, 11:06:01), nazwę pliku, jego rozmiar
-(71,76 MB) oraz poziom ryzyka (Wysokie).
-Przy wpisie dostępne były opcje „Podgląd” i „PDF”,
-umożliwiające dalszą pracę z zapisanym wynikiem.
+\textbf{Otrzymany rezultat:} W zakładce „Historia” widoczny był wpis dotyczący wcześniej przeprowadzonej analizy pliku \texttt{Git-2.56.1.2-64-bit.exe}. Zapis zawierał datę i godzinę analizy (2026-12-19, 11:06:01), nazwę pliku, jego rozmiar (71,76 MB) oraz poziom ryzyka (Wysokie). Przy wpisie dostępne były opcje „Podgląd” i „PDF”, umożliwiające dalszą pracę z zapisanym wynikiem.
 
-\textbf{Wynik testu:} PASS -- aplikacja prawidłowo
-zapisała i wyświetliła wcześniejszą analizę
-w historii.
+\textbf{Wynik testu:} PASS -- aplikacja prawidłowo zapisała i wyświetliła wcześniejszą analizę w historii.
 
 \begin{figure}[H]
     \centering
@@ -873,91 +815,67 @@ w historii.
     \label{fig:test-f03}
 \end{figure}
 
-
 \paragraph{Test F04 -- Generowanie i pobieranie raportu PDF}
 
-\textbf{Cel testu:} Sprawdzenie, czy aplikacja umożliwia
-wygenerowanie i pobranie raportu PDF zawierającego
-wyniki przeprowadzonej analizy.
+\textbf{Cel testu:} Sprawdzenie, czy aplikacja umożliwia wygenerowanie i pobranie raportu PDF zawierającego wyniki przeprowadzonej analizy.
 
-\textbf{Warunki początkowe:} Uruchomiona aplikacja
-Dynamic Analyzer oraz dostępny zapis wcześniejszej
-analizy pliku wykonywalnego EXE w historii.
+\textbf{Warunki początkowe:} Uruchomiona aplikacja Dynamic Analyzer oraz dostępny zapis wcześniejszej analizy pliku wykonywalnego EXE w historii.
 
 \textbf{Przebieg testu:}
 \begin{enumerate}
     \item Przejście do zakładki „Historia”.
-    \item Znalezienie wpisu dotyczącego analizy pliku
-    \texttt{Git-2.56.1.2-64-bit.exe}.
-    \item Kliknięcie przycisku „PDF” znajdującego się
-    przy wybranym wpisie.
-    \item Sprawdzenie, czy raport został pobrany
-    na komputer.
-    \item Otwarcie pobranego dokumentu PDF i sprawdzenie,
-    czy można go poprawnie wyświetlić.
+    \item Znalezienie wpisu dotyczącego analizy pliku \texttt{Git-2.56.1.2-64-bit.exe}.
+    \item Kliknięcie przycisku „PDF” znajdującego się przy wybranym wpisie.
+    \item Sprawdzenie, czy raport został pobrany na komputer.
+    \item Otwarcie pobranego dokumentu PDF i sprawdzenie, czy można go poprawnie wyświetlić.
 \end{enumerate}
 
-\textbf{Oczekiwany rezultat:} Aplikacja generuje
-i udostępnia raport PDF dotyczący wybranej analizy.
-Dokument zostaje pobrany na komputer, otwiera się
-bez błędów i zawiera informacje dotyczące analizowanego
-pliku oraz wyniki przeprowadzonej analizy.
+\textbf{Oczekiwany rezultat:} Aplikacja generuje i udostępnia raport PDF dotyczący wybranej analizy. Dokument zostaje pobrany na komputer, otwiera się bez błędów i zawiera informacje dotyczące analizowanego pliku oraz wyniki przeprowadzonej analizy.
 
-\textbf{Otrzymany rezultat:} Po kliknięciu przycisku
-„PDF” aplikacja wygenerowała i pobrała raport
-dotyczący analizy pliku
-\texttt{Git-2.56.1.2-64-bit.exe}.
-Pobrany dokument miał rozmiar 386 kB
-i otworzył się poprawnie, bez wystąpienia błędów.
-W raporcie dostępne były informacje dotyczące
-przeprowadzonej analizy.
+\textbf{Otrzymany rezultat:} Po kliknięciu przycisku „PDF” aplikacja wygenerowała i pobrała raport dotyczący analizy pliku \texttt{Git-2.56.1.2-64-bit.exe}. Pobrany dokument miał rozmiar 386 kB i otworzył się poprawnie, bez wystąpienia błędów. W raporcie dostępne były informacje dotyczące przeprowadzonej analizy.
 
-\textbf{Wynik testu:} PASS -- aplikacja prawidłowo
-wygenerowała i udostępniła raport PDF, który
-został pobrany i otwarty bez błędów.
+\textbf{Wynik testu:} PASS -- aplikacja prawidłowo wygenerowała i udostępniła raport PDF, który został pobrany i otwarty bez błędów.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.85\textwidth]{test_f04.png}
-    \caption{Wynik testu F04 -- pobranie i otwarcie
-    raportu PDF}
+    \caption{Wynik testu F04 -- pobranie i otwarcie raportu PDF}
     \label{fig:test-f04}
 \end{figure}
 
-
-
 \subsection{Testowanie wydajnościowe}
-% do uzupełnienia
+Testowanie wydajnościowe polegało na pomiarze czasu realizacji poszczególnych trybów analizy oraz czasu generowania raportu PDF dla próbek o zróżnicowanym rozmiarze.
 
 \textbf{Zakres testów:}
-% do uzupełnienia
+\begin{itemize}
+    \item pomiar czasu analizy wyłącznie statycznej (\texttt{run\_dynamic = false}),
+    \item pomiar czasu pełnej analizy hybrydowej z uruchomieniem maszyny wirtualnej VirtualBox,
+    \item pomiar czasu renderowania i rozmiaru wyjściowego pliku PDF w \texttt{Playwright}.
+\end{itemize}
 
-\textbf{Przypadki testowe:}
-% do uzupełnienia
-
-% Wyniki testów i pomiarów:
-% do uzupełnienia
-
+\textbf{Wyniki pomiarów:}
+\begin{itemize}
+    \item \textbf{Tryb samej analizy statycznej (\texttt{autorunsc.exe}, $1{,}28\text{ MB}$, \texttt{run\_dynamic = false}):} Całkowity czas przetwarzania wyniósł $0{,}9\text{ s}$, co potwierdza bardzo wysoką responsywność silnika statycznego przy wyłączonym etapie VM.
+    \item \textbf{Pełna analiza hybrydowa dużego pliku wykonywalnego (\texttt{Git-2.56.1.2-64-bit.exe}, $71{,}76\text{ MB}$):} Całkowity czas analizy obejmujący obliczenie sum kontrolnych, inspekcję PE, przywrócenie snapshotu VM, wykonanie próbki oraz eksport logów Sysmon wyniósł $58{,}85\text{ s}$.
+    \item \textbf{Eksport dokumentu PDF:} Wygenerowanie raportu A4 w przeglądarce bezgłowej Chromium zajęło poniżej kilku sekund, a wynikowy dokument osiągnął rozmiar $386\text{ kB}$.
+\end{itemize}
 
 \subsection{Debugowanie oprogramowania}
-% do uzupełnienia
-
 \textbf{Zakres przeprowadzonych działań:}
-% do uzupełnienia
+Proces debugowania obejmował analizę logów serwera Uvicorn/FastAPI, inspekcję komunikatów błędów zwracanych przez narzędzie \texttt{VBoxManage}, weryfikację wyjścia skryptu PowerShell \texttt{Export-Sysmon.ps1} w systemie gościa oraz analizę żądań sieciowych i błędów konsoli w narzędziach deweloperskich przeglądarki.
 
 \textbf{Zidentyfikowane problemy i sposoby ich rozwiązania:}
-% do uzupełnienia
-
+Szczegółowy wykaz wykrytych usterek (m.in. konflikt pętli zdarzeń \texttt{asyncio} podczas uruchamiania \texttt{Playwright} na Windows, problemy z sygnałem ACPI przy zamykaniu VM, błędy kopiowania do \texttt{C:\textbackslash Temp} oraz fałszywe alarmy IOC dla podpisanych plików binarnych) wraz z wdrożonymi poprawkami przedstawiono w sekcji \ref{sec:bledy}.
 
 \subsection{Narzędzia wspierające testowanie i analizę dynamiczną}
-% do uzupełnienia
-
 \textbf{Wykorzystane narzędzia:}
-% do uzupełnienia
-
-\textbf{Sposób wykorzystania narzędzi:}
-% do uzupełnienia
-
+\begin{itemize}
+    \item \textbf{Swagger UI (\texttt{/docs}):} Interaktywna dokumentacja REST API generowana automatycznie przez FastAPI, wykorzystywana do testowania endpointów \texttt{/api/analyze}, \texttt{/api/history}, \texttt{/api/history/\{analysis\_id\}} oraz \texttt{/api/report/\{analysis\_id\}}.
+    \item \textbf{Narzędzia deweloperskie przeglądarki (DevTools):} Wykorzystywane do inspekcji żądań \texttt{fetch}, zawartości \texttt{FormData}, wpisów w \texttt{localStorage} oraz działania powiadomień dźwiękowych Web Audio API.
+    \item \textbf{Oracle VM VirtualBox i \texttt{VBoxManage}:} Narzędzia do weryfikacji stanów maszyny wirtualnej, zarządzania snapshotem \texttt{CzystyStan\_Sysmon} oraz testowania komunikacji \texttt{guestcontrol}.
+    \item \textbf{Microsoft Sysmon oraz PowerShell:} Rejestrowanie zdarzeń systemowych wewnątrz maszyny wirtualnej oraz eksport dziennika do formatu JSON za pomocą skryptu \texttt{Export-Sysmon.ps1}.
+    \item \textbf{Narzędzia referencyjne z pakietu Sysinternals (\texttt{procexp.exe}, \texttt{autorunsc.exe}):} Wykorzystane jako bezpieczne, podpisane cyfrowo próbki testowe do kalibracji wag silnika oceny ryzyka.
+\end{itemize}
 
 \vspace{2ex}
 \section{Podział obowiązków w zespole}
@@ -977,7 +895,7 @@ Prace nad projektem realizowano zespołowo z podziałem na główne obszary odpo
     \item Udział w projektowaniu architektury aplikacji i przepływu danych.
     \item Implementacja analizy statycznej plików PE oraz mechanizmu oceny ryzyka analizowanych plików.
     \item Implementacja interfejsu użytkownika i prezentacji wyników analizy.
-    \item Implementacja funkcjonalności historii analiz, generowania raportów PDF i obsługi API.
+    \item Implementacja funkcjonalności historii analiz, podglądu szczegółów, generowania raportów PDF i obsługi API.
     \item Udział w testowaniu aplikacji oraz rozwiązywaniu napotkanych problemów.
 \end{itemize}
 
@@ -987,13 +905,13 @@ Realizacja projektu pozwoliła na zdobycie praktycznego doświadczenia z zakresu
 \vspace{2ex}
 \section{Podsumowanie i osiągnięte rezultaty}
 \label{sec:rezultat}
-Rezultatem projektu jest działająca aplikacja z interfejsem graficznym, umożliwiająca przeprowadzanie hybrydowej analizy plików wykonywalnych systemu Windows, obejmującej analizę statyczną oraz dynamiczną w odizolowanym środowisku maszyny wirtualnej. Aplikacja umożliwia badanie struktury plików PE, obliczanie sum kontrolnych, analizę entropii oraz identyfikację podejrzanych funkcji API. W ramach analizy dynamicznej przewidziane jest kontrolowane uruchamianie badanych programów w maszynie wirtualnej oraz rejestrowanie wybranych zdarzeń systemowych z wykorzystaniem narzędzi Sysmon.
-Wyniki obu rodzajów analizy wykorzystywane są do oceny poziomu ryzyka i prezentowane w interfejsie graficznym w postaci czytelnego zestawienia zdarzeń oraz raportu podsumowującego. Projekt umożliwia również praktyczne zaprezentowanie metod analizy oprogramowania oraz sposobów wykorzystania informacji o jego strukturze i zachowaniu w kontekście cyberbezpieczeństwa.
+Rezultatem projektu jest działająca aplikacja z interfejsem graficznym, umożliwiająca przeprowadzanie hybrydowej (lub wyłącznie statycznej) analizy plików wykonywalnych systemu Windows, obejmującej analizę statyczną oraz dynamiczną w odizolowanym środowisku maszyny wirtualnej. Aplikacja umożliwia badanie struktury plików PE, obliczanie sum kontrolnych, analizę entropii, ekstrakcję wskaźników IOC oraz identyfikację podejrzanych funkcji API. W ramach analizy dynamicznej realizowane jest kontrolowane uruchamianie badanych programów w maszynie wirtualnej oraz rejestrowanie wybranych zdarzeń systemowych z wykorzystaniem narzędzi Sysmon.
+Wyniki obu rodzajów analizy wykorzystywane są do oceny poziomu ryzyka i prezentowane w interfejsie graficznym w postaci czytelnego zestawienia zdarzeń, historii skanowań z podglądem szczegółów oraz profesjonalnego raportu PDF. Projekt umożliwia również praktyczne zaprezentowanie metod analizy oprogramowania oraz sposobów wykorzystania informacji o jego strukturze i zachowaniu w kontekście cyberbezpieczeństwa.
 
 \subsection{Zakres i ograniczenia bieżącej wersji}
 Aplikacja ma charakter badawczo-demonstracyjny i wiąże się z kilkoma praktycznymi ograniczeniami wynikającymi z przyjętej architektury:
 \begin{itemize}
-\item Obsługiwane są wyłącznie pliki wykonywalne systemu Windows z rozszerzeniem \texttt{.exe}.
+\item Obsługiwane są wyłącznie pliki wykonywalne systemu Windows z rozszerzeniem \texttt{.exe} o rozmiarze do $150\text{ MB}$.
 \item Sprawdzenie podpisu cyfrowego \textit{Authenticode} weryfikuje wyłącznie obecność wpisu w katalogu bezpieczeństwa nagłówka PE, bez pełnej kryptograficznej walidacji łańcucha certyfikatów i statusu odwołania.
 \item Poprawne działanie etapu dynamicznego zależy od gotowości usług \textit{VirtualBox Guest Additions}, poprawności snapshotu \texttt{CzystyStan\_Sysmon} oraz dostępności skryptu \texttt{Export-Sysmon.ps1} wewnątrz maszyny wirtualnej.
 \item Algorytm oceny ryzyka opiera się na ustalonych regułach heurystycznych i progach punktowych, dlatego wymaga interpretacji analitycznej przy nietypowych lub złożonych próbkach.
