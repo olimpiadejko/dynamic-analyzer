@@ -771,26 +771,46 @@ Testowanie funkcjonalne przeprowadzono w celu sprawdzenia, czy aplikacja Dynamic
     \label{fig:test-f02}
 \end{figure}
 
+
 \paragraph{Test F03 -- Zapisywanie i wyświetlanie historii analiz}
 
-\textbf{Cel testu:} Sprawdzenie, czy aplikacja zapisuje przeprowadzone analizy w historii oraz umożliwia użytkownikowi wyświetlenie informacji o wcześniejszych analizach.
+\textbf{Cel testu:} Sprawdzenie, czy aplikacja zapisuje
+przeprowadzone analizy w historii oraz umożliwia
+użytkownikowi wyświetlenie informacji o wcześniejszych
+analizach.
 
-\textbf{Warunki początkowe:} Uruchomiona aplikacja Dynamic Analyzer oraz przeprowadzona wcześniej analiza pliku wykonywalnego EXE.
+\textbf{Warunki początkowe:} Uruchomiona aplikacja
+Dynamic Analyzer oraz przeprowadzona wcześniej analiza
+pliku wykonywalnego EXE.
 
 \textbf{Przebieg testu:}
 \begin{enumerate}
     \item Otwarcie aplikacji Dynamic Analyzer.
     \item Przejście do zakładki „Historia”.
-    \item Sprawdzenie, czy na liście znajduje się wcześniej przeprowadzona analiza pliku \texttt{Git-2.56.1.2-64-bit.exe}.
-    \item Weryfikacja informacji prezentowanych dla zapisanej analizy.
-    \item Sprawdzenie możliwości otwarcia modala szczegółów wcześniejszej analizy (przycisk „Podgląd”).
+    \item Sprawdzenie, czy na liście znajduje się
+    wcześniej przeprowadzona analiza pliku
+    \texttt{Git-2.56.1.2-64-bit.exe}.
+    \item Weryfikacja informacji prezentowanych
+    dla zapisanej analizy, takich jak nazwa pliku,
+    data wykonania, rozmiar oraz poziom ryzyka.
 \end{enumerate}
 
-\textbf{Oczekiwany rezultat:} W historii widoczny jest wcześniej przeanalizowany plik wraz z informacjami o analizie, takimi jak nazwa pliku, data wykonania oraz poziom ryzyka. Użytkownik może odnaleźć wcześniejszą analizę i otworzyć jej szczegóły.
+\textbf{Oczekiwany rezultat:} W historii widoczny jest
+wcześniej przeanalizowany plik wraz z informacjami
+o analizie, takimi jak nazwa pliku, data wykonania,
+rozmiar oraz poziom ryzyka. Użytkownik może odnaleźć
+wcześniej przeprowadzoną analizę.
 
-\textbf{Otrzymany rezultat:} W zakładce „Historia” widoczny był wpis dotyczący wcześniej przeprowadzonej analizy pliku \texttt{Git-2.56.1.2-64-bit.exe}. Zapis zawierał datę i godzinę analizy (\texttt{2026-12-19, 11:06:01}), nazwę pliku, jego rozmiar ($71{,}76$~MB) oraz poziom ryzyka (Wysokie). Przy wpisie dostępne były opcje „Podgląd” i „PDF”, umożliwiające dalszą pracę z zapisanym wynikiem.
+\textbf{Otrzymany rezultat:} W zakładce „Historia”
+widoczny był wpis dotyczący wcześniej przeprowadzonej
+analizy pliku \texttt{Git-2.56.1.2-64-bit.exe}.
+Zapis zawierał datę i godzinę analizy
+(2026-12-19, 11:06:01), nazwę pliku, jego rozmiar
+(71,76 MB) oraz poziom ryzyka (Wysokie).
 
-\textbf{Wynik testu:} PASS -- aplikacja prawidłowo zapisała i wyświetliła wcześniejszą analizę w historii.
+\textbf{Wynik testu:} PASS -- aplikacja prawidłowo
+zapisała i wyświetliła wcześniejszą analizę
+w historii.
 
 \begin{figure}[H]
     \centering
@@ -798,6 +818,7 @@ Testowanie funkcjonalne przeprowadzono w celu sprawdzenia, czy aplikacja Dynamic
     \caption{Wynik testu F03 -- wyświetlenie historii analiz}
     \label{fig:test-f03}
 \end{figure}
+
 
 \paragraph{Test F04 -- Generowanie i pobieranie raportu PDF}
 

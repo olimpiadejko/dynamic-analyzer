@@ -59,6 +59,7 @@ def run_vbox_command(*args: str) -> str:
             [str(VBOXMANAGE), *args],
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=VBOX_COMMAND_TIMEOUT,
             check=True,
         )
@@ -69,12 +70,17 @@ def run_vbox_command(*args: str) -> str:
             "Przekroczono czas oczekiwania na VirtualBox."
         ) from exc
 
+    
     except subprocess.CalledProcessError as exc:
+        stderr = (exc.stderr or "").strip()
+        stdout = (exc.stdout or "").strip()
+
         message = (
-            exc.stderr.strip()
-            or exc.stdout.strip()
-            or "Polecenie VirtualBox nie powiodło się."
+            stderr
+            or stdout
+            or f"Polecenie VirtualBox nie powiodło się (kod wyjścia: {exc.returncode})."
         )
+
         raise VirtualBoxCommandError(message) from exc
 
     except OSError as exc:
@@ -143,22 +149,15 @@ def wait_for_guest_additions(timeout: int = GUEST_ADDITIONS_TIMEOUT) -> bool:
     )
 
 
+
 def copy_file_to_guest(host_path: str, guest_path: str = GUEST_TEMP_DIR) -> str:
-    """Kopiuje badaną próbkę z hosta do maszyny wirtualnej (bez ponownego czekania na GA)."""
+    """Kopiuje badaną próbkę z hosta do maszyny wirtualnej."""
     source = Path(host_path)
+
     if not source.is_file():
         raise FileNotFoundError(f"Nie znaleziono pliku: {host_path}")
 
     clean_guest_dir = guest_path.rstrip("\\/") or GUEST_TEMP_DIR
-
-    run_vbox_command(
-        "guestcontrol", VM_NAME, "run",
-        "--username", GUEST_USER,
-        "--password", GUEST_PASS,
-        "--exe", r"C:\Windows\System32\cmd.exe",
-        "--", "cmd.exe", "/c", f'if not exist "{clean_guest_dir}" mkdir "{clean_guest_dir}"',
-    )
-
     guest_target_file = f"{clean_guest_dir}\\{source.name}"
 
     run_vbox_command(
@@ -168,7 +167,9 @@ def copy_file_to_guest(host_path: str, guest_path: str = GUEST_TEMP_DIR) -> str:
         str(source.resolve()),
         guest_target_file,
     )
+
     return guest_target_file
+
 
 
 def run_sample_in_guest(guest_exe_path: str):
