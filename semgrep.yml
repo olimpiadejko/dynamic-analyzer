@@ -1,0 +1,24 @@
+rules:
+  - id: mini-analyzer-subprocess-no-shell-true
+    languages: [python]
+    message: "Unikaj shell=True w subprocess (ryzyko command injection)."
+    severity: ERROR
+    patterns:
+      - pattern: subprocess.$FUNC(..., shell=True, ...)
+
+  - id: mini-analyzer-broad-except-pass
+    languages: [python]
+    message: "Zbyt szeroki blok except z pass/continue może ukrywać błędy analizy."
+    severity: WARNING
+    patterns:
+      - pattern: |
+          try:
+            ...
+          except Exception:
+            pass
+
+  - id: mini-analyzer-js-innerhtml
+    languages: [javascript]
+    message: "Preferuj textContent lub bezpieczne budowanie DOM zamiast innerHTML."
+    severity: WARNING
+    pattern: $EL.innerHTML = $VAL
