@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+build/
+backend/uploads/
+*.exe
+*.sarif
+semgrep-report.json
+semgrep-full.sarif

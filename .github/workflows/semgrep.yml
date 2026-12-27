@@ -8,6 +8,8 @@ on:
 jobs:
   semgrep:
     runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: semgrep/semgrep-action@v1
@@ -15,4 +17,5 @@ jobs:
           config: >-
             p/python
             p/javascript
-            .semgrep.yml
+            p/security-audit
+            semgrep.yml

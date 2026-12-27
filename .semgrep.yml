@@ -1,0 +1,48 @@
+rules:
+  - id: mini-analyzer-subprocess-shell-true
+    languages: [python]
+    message: "Unikaj shell=True w wywolaniach subprocess (ryzyko command injection)."
+    severity: ERROR
+    patterns:
+      - pattern: subprocess.$FUNC(..., shell=True, ...)
+
+  - id: mini-analyzer-subprocess-missing-timeout
+    languages: [python]
+    message: "Rozwaz jawny parametr timeout w subprocess.run/check_output aby uniknac zawieszenia."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: subprocess.run(...)
+          - pattern: subprocess.check_output(...)
+      - pattern-not: subprocess.run(..., timeout=..., ...)
+      - pattern-not: subprocess.check_output(..., timeout=..., ...)
+
+  - id: mini-analyzer-broad-except-pass
+    languages: [python]
+    message: "Szeroki blok except Exception z pass/continue moze maskowac bledy (zweryfikuj czy to celowe czyszczenie)."
+    severity: WARNING
+    patterns:
+      - pattern: |
+          try:
+            ...
+          except Exception:
+            pass
+
+  - id: mini-analyzer-unsafe-yaml-pickle
+    languages: [python]
+    message: "Unikaj niezabezpieczonej deserializacji (pickle.loads / yaml.unsafe_load)."
+    severity: ERROR
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - pattern: yaml.unsafe_load(...)
+
+  - id: mini-analyzer-js-sink
+    languages: [javascript]
+    message: "Wykryto potencjalnie niebezpieczny sink w JS (innerHTML/outerHTML/eval/document.write)."
+    severity: ERROR
+    pattern-either:
+      - pattern: $EL.innerHTML = $VAL
+      - pattern: $EL.outerHTML = $VAL
+      - pattern: eval(...)
+      - pattern: document.write(...)
