@@ -1,48 +1,114 @@
 rules:
-  - id: mini-analyzer-subprocess-shell-true
+  - id: py-tarfile-zipfile-extractall
     languages: [python]
-    message: "Unikaj shell=True w wywolaniach subprocess (ryzyko command injection)."
     severity: ERROR
+    message: "Niebezpieczne extractall() bez walidacji ścieżek (ryzyko Zip Slip / Path Traversal)."
+    metadata:
+      cwe: "CWE-22"
+      owasp: "A01:2021-Broken Access Control"
+      confidence: MEDIUM
+    paths:
+      include:
+        - "backend/"
     patterns:
-      - pattern: subprocess.$FUNC(..., shell=True, ...)
+      - pattern: $ARCHIVE.extractall(...)
+      - metavariable-regex:
+          metavariable: $ARCHIVE
+          regex: "(tar|zip|archive|zf|tf).*"
 
-  - id: mini-analyzer-subprocess-missing-timeout
+  - id: py-dynamic-code-execution
     languages: [python]
-    message: "Rozwaz jawny parametr timeout w subprocess.run/check_output aby uniknac zawieszenia."
-    severity: WARNING
-    patterns:
-      - pattern-either:
-          - pattern: subprocess.run(...)
-          - pattern: subprocess.check_output(...)
-      - pattern-not: subprocess.run(..., timeout=..., ...)
-      - pattern-not: subprocess.check_output(..., timeout=..., ...)
-
-  - id: mini-analyzer-broad-except-pass
-    languages: [python]
-    message: "Szeroki blok except Exception z pass/continue moze maskowac bledy (zweryfikuj czy to celowe czyszczenie)."
-    severity: WARNING
-    patterns:
-      - pattern: |
-          try:
-            ...
-          except Exception:
-            pass
-
-  - id: mini-analyzer-unsafe-yaml-pickle
-    languages: [python]
-    message: "Unikaj niezabezpieczonej deserializacji (pickle.loads / yaml.unsafe_load)."
     severity: ERROR
+    message: "Dynamiczne wykonanie kodu (eval/exec/compile/__import__) z niepewnego wejścia."
+    metadata:
+      cwe: "CWE-95"
+      owasp: "A03:2021-Injection"
+      confidence: HIGH
+    paths:
+      include:
+        - "backend/"
+    pattern-either:
+      - pattern: eval($X)
+      - pattern: exec($X)
+      - pattern: compile($X, ...)
+      - pattern: __import__($X)
+
+  - id: py-tls-verify-disabled
+    languages: [python]
+    severity: WARNING
+    message: "Wyłączona weryfikacja certyfikatu TLS (verify=False)."
+    metadata:
+      cwe: "CWE-295"
+      owasp: "A07:2021-Identification and Authentication Failures"
+      confidence: HIGH
+    pattern-either:
+      - pattern: requests.$METHOD(..., verify=False, ...)
+      - pattern: httpx.$METHOD(..., verify=False, ...)
+
+  - id: py-cors-wildcard
+    languages: [python]
+    severity: WARNING
+    message: "Zbyt szeroka polityka CORS (allow_origins=['*'])."
+    metadata:
+      cwe: "CWE-942"
+      owasp: "A05:2021-Security Misconfiguration"
+      confidence: MEDIUM
+    pattern: |
+      CORSMiddleware(
+          ...,
+          allow_origins=[..., "*", ...],
+          ...
+      )
+
+  - id: py-subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: "Użycie subprocess z shell=True."
+    metadata:
+      cwe: "CWE-78"
+      confidence: HIGH
+    paths:
+      include:
+        - "backend/"
+    pattern-either:
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+
+  - id: py-broad-except-pass
+    languages: [python]
+    severity: WARNING
+    message: "Szeroki blok except Exception: pass ukrywa błędy (np. przy sprzątaniu zasobów/VM)."
+    metadata:
+      cwe: "CWE-390"
+      confidence: HIGH
+    pattern: |
+      try:
+          ...
+      except Exception:
+          pass
+
+  - id: py-unsafe-deserialization
+    languages: [python]
+    severity: ERROR
+    message: "Niebezpieczna deserializacja (pickle / yaml.unsafe_load)."
+    metadata:
+      cwe: "CWE-502"
+      confidence: HIGH
     pattern-either:
       - pattern: pickle.loads(...)
       - pattern: pickle.load(...)
       - pattern: yaml.unsafe_load(...)
 
-  - id: mini-analyzer-js-sink
-    languages: [javascript]
-    message: "Wykryto potencjalnie niebezpieczny sink w JS (innerHTML/outerHTML/eval/document.write)."
+  - id: js-dynamic-sinks
+    languages: [javascript, typescript]
     severity: ERROR
+    message: "Potencjalny sink wykonania kodu lub przekierowania (new Function / timer ze stringiem / location)."
+    metadata:
+      cwe: "CWE-79"
+      confidence: MEDIUM
     pattern-either:
-      - pattern: $EL.innerHTML = $VAL
-      - pattern: $EL.outerHTML = $VAL
-      - pattern: eval(...)
-      - pattern: document.write(...)
+      - pattern: new Function(...)
+      - pattern: setTimeout("...", ...)
+      - pattern: setInterval("...", ...)
+      - pattern: window.location = $SRC
+      - pattern: document.location = $SRC
